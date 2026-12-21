@@ -31,7 +31,7 @@ Motion sensors and the service worker need a secure context, which means `https:
 
 ## What is built
 
-- Six decks, 428 cards: Christmas (96), Bible Stories (65), Act It Out (65), Animals (70), Movie Night (70), Arizona (62).
+- Eighteen decks, 1,334 cards. The first six: Christmas (96), Bible Stories (65), Act It Out (65), Animals (70), Movie Night (70), Arizona (62). Twelve were added on 2026-12-21: Famous Faces (80), Good Eats (75), Game Day (75), On the Job (75), Around the House (75), Around the World (75), Storybook (75), Hum That Tune (70), Throwback (75), Great Outdoors (75), Science & Space (76), Little Ones (80).
 - Rounds of 60, 90 or 120 seconds.
 - Solo play, or 2 to 4 teams taking turns with a running scoreboard.
 - A 3-2-1 countdown, then a results list after every round showing each card as got it, passed or out of time.
@@ -67,6 +67,16 @@ Added on 2026-12-20, from the owner's Mac:
 - Every file the service worker saves is served by the live site.
 - The signed app was installed on the owner's iPhone. He tried it and reported that the tilt works. The `TILT` numbers are unchanged from the first guess.
 
+Added on 2026-12-21, with the twelve new decks:
+
+- Each new deck was checked for repeated cards, stray spaces and characters outside plain ASCII, so the two bundled fonts cover every card.
+- Text against background is at least 5.9 to 1 on every new deck.
+- In headless Chrome at 390 by 844 the picker shows all 18 decks in two columns with nothing clipped, no sideways scroll, and the start button still pinned to the bottom. At 844 by 390 and 667 by 375 every one of the 1,334 cards was fitted on the round screen; the smallest came out at 72 pixels tall (Rumpelstiltskin, on the smaller screen).
+- A round on a new deck (Hum That Tune, tap mode) was started, scored one got it and one pass, ended, and the results list matched. The picked deck and its seen cards survived a reload. No console errors.
+- QA reviewed the new decks and gave ready with notes, with no blockers. On its advice 34 cards were swapped before release: two pairs of songs that share one tune, cards that repeated another card's words, and a few that were obscure or a poor fit for a family party. The Famous Faces color was changed to a light one so the dark pass flash stands out on it. Deck names on the picker now shrink with their tile, and fit at 320, 375, 390 and 430 wide. The cache name in `sw.js` was raised to v2.
+- In the simulator the rebuilt app showed all 18 decks, and a round on Science & Space opened in the deck's color with the strips beside the notch matching.
+- Not checked for the new decks: play with a real group, and the time-up flash on each new color (the colors were compared, the flash was not watched).
+
 Not tested:
 
 - The tilt on the website in a phone's browser. Only the app has been tried on a real phone.
@@ -91,7 +101,7 @@ Not discussed: pricing, a store release, accounts, more packs, the name.
 Chosen by the builder and not ruled on by the owner, so all of it is open to change:
 
 - The name Forehead Frenzy.
-- The six decks and every card in them. Everything is family-friendly.
+- The eighteen decks, their colors and every card in them. Everything is family-friendly. The owner asked for more decks on a variety of topics and left the topics to the builder.
 - Round lengths, team count and turn order.
 - Scoring: one point per correct card. A pass costs nothing. The card on screen when time runs out is not scored.
 - Tilt as the default answer, and the tilt thresholds.

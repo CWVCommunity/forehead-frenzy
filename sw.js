@@ -1,6 +1,6 @@
 /* Keeps the whole game on the phone so it plays without internet.
    Cached files are served first, then refreshed in the background when online. */
-const CACHE = "forehead-frenzy-v1";
+const CACHE = "forehead-frenzy-v2";
 const SHELL = [
   "./",
   "index.html",

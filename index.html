@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forehead Frenzy</title>
+<meta name="description" content="A pass-the-phone party guessing game. Hold the phone to your forehead, your team shouts clues, and you tilt down when you get it.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f241d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Frenzy">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>
+@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-700.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:800;font-display:swap;src:url(fonts/barlow-condensed-800.woff2) format("woff2")}
+@font-face{font-family:"Figtree";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/figtree-500.woff2) format("woff2")}
+@font-face{font-family:"Figtree";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/figtree-500.woff2) format("woff2")}
+:root{
+  /* Layout: one phone-width column on spruce green for setup and scores.
+     The round itself plays on a full-bleed stage in the deck's own color, always landscape. */
+  --spruce:#0f241d;
+  --spruce-2:#183529;
+  --cream:#fbf1dc;
+  --berry:#d23341;
+  --pine:#1f9d63;
+  --gold:#f4bd3f;
+  --mist:#a9c0b3;
+  --display:"Barlow Condensed","Arial Narrow",Impact,sans-serif;
+  --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--spruce);color:var(--cream);font:500 16px/1.45 var(--body);-webkit-text-size-adjust:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+
+.page{max-width:720px;min-height:100%;margin:0 auto;padding:28px 18px 0;display:flex;flex-direction:column;gap:26px}
+.kicker{margin:0;font:700 12px/1.2 var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+h1{margin:8px 0 14px;font:800 clamp(56px,20vw,120px)/.8 var(--display);text-transform:uppercase;text-wrap:balance}
+h1 span{display:block;color:var(--gold)}
+.stripe{height:10px;border-radius:5px;background:repeating-linear-gradient(135deg,var(--berry) 0 12px,var(--cream) 12px 24px)}
+.lede{margin:14px 0 0;max-width:34em;color:var(--mist);font-size:17px}
+h2{margin:0 0 10px;font:700 13px/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--mist)}
+
+.decks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:640px){.decks{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.deck{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;min-height:128px;padding:34px 14px 14px;border-radius:14px;text-align:left;background:var(--bg);color:var(--fg)}
+.deck b{font:800 30px/.9 var(--display);text-transform:uppercase}
+.deck small{font-size:13px;line-height:1.25;opacity:.88}
+.deck em{position:absolute;top:13px;left:14px;font:700 11px/1 var(--body);font-style:normal;letter-spacing:.1em;text-transform:uppercase;opacity:.85}
+.deck[aria-pressed="true"]{outline:4px solid var(--cream);outline-offset:-4px}
+.deck[aria-pressed="true"]::after{content:"Picked";position:absolute;top:10px;right:10px;padding:5px 8px;border-radius:99px;background:var(--cream);color:var(--spruce);font:700 11px/1 var(--body);letter-spacing:.06em;text-transform:uppercase}
+
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media(max-width:420px){.opts{grid-template-columns:minmax(0,1fr)}}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;min-height:48px;border-radius:10px;background:var(--spruce-2);font-weight:700;font-variant-numeric:tabular-nums}
+.seg button[aria-pressed="true"]{background:var(--cream);color:var(--spruce)}
+
+.note.first{margin-top:0}
+.note{margin:8px 0 0;font-size:13px;line-height:1.35;color:var(--mist)}
+
+.board{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{display:flex;align-items:baseline;gap:8px;padding:9px 12px;border-radius:10px;background:var(--spruce-2);font-weight:700}
+.chip i{font:800 26px/1 var(--display);font-style:normal;font-variant-numeric:tabular-nums}
+.chip.up{box-shadow:inset 0 0 0 2px var(--gold)}
+.chip.up::after{content:"up next";font:700 10px/1 var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
+.link{min-height:44px;padding:0 6px;color:var(--mist);font-size:14px;text-decoration:underline;text-underline-offset:3px}
+
+.startbar{position:sticky;bottom:0;margin-top:auto;padding:18px 0;display:flex;gap:10px;background:linear-gradient(to top,var(--spruce) 72%,transparent)}
+.go{flex:1;min-height:62px;padding:0 16px;border-radius:14px;background:var(--gold);color:var(--spruce);font:800 26px/1 var(--display);text-transform:uppercase;letter-spacing:.02em}
+.ghost{min-height:62px;padding:0 18px;border-radius:14px;box-shadow:inset 0 0 0 2px var(--mist);font-weight:700}
+.go:active,.ghost:active,.deck:active,.seg button:active{transform:scale(.98)}
+
+.score{display:flex;align-items:baseline;gap:14px;margin-top:6px}
+.score b{font:800 clamp(110px,36vw,190px)/.8 var(--display);color:var(--gold);font-variant-numeric:tabular-nums}
+.score span{font:800 32px/1 var(--display);text-transform:uppercase}
+.rlist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.rlist li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 14px;border-radius:10px;background:var(--spruce-2);font-weight:700}
+.rlist li span{font:700 11px/1 var(--body);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.rlist .ok{box-shadow:inset 4px 0 0 var(--pine)}
+.rlist .ok span{color:#58d99b}
+.rlist .no{color:var(--mist)}
+
+/* The stage. --u is one hundredth of the stage's short side, set from script. */
+#stage{position:fixed;inset:0;z-index:10;overflow:hidden;background:var(--bg);color:var(--fg);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+#inner{position:absolute;left:50%;top:50%;width:var(--sw,100%);height:var(--sh,100%);transform:translate(-50%,-50%) rotate(var(--rot,0deg))}
+.view{position:absolute;inset:0;display:none}
+.view.on{display:grid}
+
+#v-ready{grid-template-rows:auto minmax(0,1fr) auto;gap:calc(var(--u)*3.5);padding:calc(var(--u)*5) calc(var(--u)*6)}
+#v-ready .kicker{color:inherit;opacity:.9}
+#v-ready h3{margin:calc(var(--u)*1.5) 0 0;font:800 calc(var(--u)*9.5)/.95 var(--display);text-transform:uppercase}
+.hands{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*3);min-height:0}
+.hand{display:flex;align-items:center;gap:calc(var(--u)*4);padding:calc(var(--u)*2) calc(var(--u)*4);border-radius:14px;color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.28);transition:transform .12s}
+.hand.got{background:var(--pine)}
+.hand.pass{background:#20262b}
+.hand.hit{transform:scale(.95);box-shadow:inset 0 0 0 6px #fff}
+.hand svg{flex:none;width:calc(var(--u)*15);height:calc(var(--u)*21)}
+.hand div{display:flex;flex-direction:column;gap:calc(var(--u)*1.2);min-width:0}
+.hand b{font:800 calc(var(--u)*11)/.9 var(--display);text-transform:uppercase}
+.hand span{font-size:max(13px,calc(var(--u)*4.1));line-height:1.25}
+#stage[data-ctrl="tap"] .hand svg{display:none}
+.r-foot{display:flex;align-items:center;gap:calc(var(--u)*3)}
+.r-foot p{flex:1;margin:0;font-size:max(13px,calc(var(--u)*4.1));line-height:1.25;font-weight:700}
+.r-foot .go{flex:none;min-height:max(48px,calc(var(--u)*15));padding:0 calc(var(--u)*8);background:var(--cream);font-size:calc(var(--u)*8)}
+.r-foot .back{min-height:max(48px,calc(var(--u)*15));padding:0 calc(var(--u)*4);border-radius:14px;background:rgba(0,0,0,.22);font-weight:700}
+
+#v-count{place-items:center;align-content:center;text-align:center}
+#num{font:800 calc(var(--u)*56)/.8 var(--display)}
+#v-count p{margin:calc(var(--u)*4) 0 0;font:700 calc(var(--u)*5)/1 var(--body);letter-spacing:.14em;text-transform:uppercase}
+
+#v-card{grid-template-rows:auto minmax(0,1fr) auto}
+.bar{position:absolute;left:0;top:0;right:0;height:calc(var(--u)*2);background:rgba(0,0,0,.2)}
+.bar i{display:block;height:100%;background:currentColor;transform-origin:left center}
+/* Tap mode only: the two ends are for holding and ignore touches. */
+.grip{position:absolute;top:0;bottom:0;width:12%;display:none;background:repeating-linear-gradient(135deg,rgba(0,0,0,.2) 0 7px,transparent 7px 14px)}
+.grip.l{left:0}
+.grip.r{right:0}
+#stage[data-ctrl="tap"] .grip{display:block}
+.hud{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:calc(var(--u)*7);padding:calc(var(--u)*4.5) 14% 0;font:800 calc(var(--u)*8)/1 var(--display);font-variant-numeric:tabular-nums;text-transform:uppercase}
+#tally{justify-self:end}
+#clock{font-size:calc(var(--u)*16)}
+#clock.hot{animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.18)}}
+#end{justify-self:start;min-width:48px;min-height:44px;padding:0 14px;border-radius:99px;background:rgba(0,0,0,.24);font:700 13px/1 var(--body);letter-spacing:.08em;text-transform:uppercase}
+#wordbox{min-width:0;min-height:0;margin:calc(var(--u)*1) calc(var(--u)*7);display:grid;place-items:center;overflow:hidden}
+#stage[data-ctrl="tap"] #wordbox{margin:calc(var(--u)*1) 14%}
+#word{display:block;width:100%;font:800 40px/.92 var(--display);text-transform:uppercase;text-align:center;text-wrap:balance}
+.hint{display:grid;grid-template-columns:1fr 1fr;font:700 max(12px,calc(var(--u)*4))/1 var(--body);letter-spacing:.12em;text-transform:uppercase;text-align:center}
+.hint span{padding:calc(var(--u)*3.5) calc(var(--u)*4);background:rgba(0,0,0,.16)}
+.hint span+span{background:rgba(0,0,0,.32)}
+#stage[data-ctrl="tap"] .hint{padding:0 12%}
+
+#flash{position:absolute;inset:0;z-index:5;display:none;place-items:center;color:#fff;font:800 calc(var(--u)*30)/1 var(--display);text-transform:uppercase}
+#flash.on{display:grid}
+#flash.got{background:var(--pine)}
+#flash.pass{background:#20262b}
+#flash.time{background:var(--berry)}
+
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<main class="page" id="home">
+  <header>
+    <p class="kicker">A forehead guessing game for the whole family</p>
+    <h1>Forehead <span>Frenzy</span></h1>
+    <div class="stripe" aria-hidden="true"></div>
+    <p class="lede">Hold the phone to your forehead with the screen facing out. Your team shouts clues. Tilt down when you get one, tilt up to pass, and beat the clock.</p>
+  </header>
+
+  <section aria-labelledby="h-deck">
+    <h2 id="h-deck">Pick a deck</h2>
+    <div class="decks" id="decks"></div>
+  </section>
+
+  <section class="opts">
+    <div>
+      <h2 id="h-secs">Round length</h2>
+      <div class="seg" id="secs" role="group" aria-labelledby="h-secs"></div>
+    </div>
+    <div>
+      <h2 id="h-teams">Teams</h2>
+      <div class="seg" id="teams" role="group" aria-labelledby="h-teams"></div>
+    </div>
+    <div>
+      <h2 id="h-ctrl">Answer by</h2>
+      <div class="seg" id="ctrl" role="group" aria-labelledby="h-ctrl"></div>
+      <p class="note" id="ctrlnote"></p>
+    </div>
+    <div>
+      <h2 id="h-sound">Sound</h2>
+      <div class="seg"><button id="soundtest" type="button">Play test sounds</button></div>
+      <p class="note">No sound? Turn the volume up. On an iPhone, also switch off silent mode.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-install">
+    <h2 id="h-install">Keep it on this phone</h2>
+    <p class="note first" id="installnote"></p>
+    <div class="seg" style="margin-top:8px" hidden><button id="installbtn" type="button">Install app</button></div>
+    <p class="note" id="offline"></p>
+  </section>
+
+  <section id="boardwrap" aria-labelledby="h-board">
+    <h2 id="h-board">Scores</h2>
+    <div class="board" id="board"></div>
+  </section>
+
+  <div class="startbar">
+    <button class="go" id="start" type="button">Start round</button>
+  </div>
+</main>
+
+<main class="page" id="results" hidden>
+  <header>
+    <p class="kicker" id="r-kicker"></p>
+    <div class="score"><b id="r-score">0</b><span>correct</span></div>
+  </header>
+  <section aria-labelledby="h-round">
+    <h2 id="h-round">This round</h2>
+    <ul class="rlist" id="r-list"></ul>
+  </section>
+  <section id="r-boardwrap" aria-labelledby="h-rboard">
+    <h2 id="h-rboard">Scores</h2>
+    <div class="board" id="r-board"></div>
+  </section>
+  <div class="startbar">
+    <button class="go" id="again" type="button">Play again</button>
+    <button class="ghost" id="change" type="button">Change deck</button>
+  </div>
+</main>
+
+<div id="stage" data-ctrl="swipe" hidden>
+  <div id="inner">
+    <div class="view" id="v-ready">
+      <div>
+        <p class="kicker" id="rk"></p>
+        <h3>Phone on your forehead, screen facing out</h3>
+      </div>
+      <div class="hands">
+        <div class="hand got" id="demo-got">
+          <svg viewBox="0 0 40 56" aria-hidden="true"><path d="M20 5v42M6 33l14 16 14-16" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <div><b>Got it</b><span id="how-got"></span></div>
+        </div>
+        <div class="hand pass" id="demo-pass">
+          <svg viewBox="0 0 40 56" aria-hidden="true"><path d="M20 51V9M6 23L20 7l14 16" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <div><b>Pass</b><span id="how-pass"></span></div>
+        </div>
+      </div>
+      <div class="r-foot">
+        <p><span id="try"></span> <span id="rule"></span></p>
+        <button class="back" id="back" type="button">Back</button>
+        <button class="go" id="ready" type="button">Ready</button>
+      </div>
+    </div>
+
+    <div class="view" id="v-count">
+      <div>
+        <div id="num">3</div>
+        <p>Phone up</p>
+      </div>
+    </div>
+
+    <div class="view" id="v-card">
+      <div class="bar" aria-hidden="true"><i id="barfill"></i></div>
+      <div class="grip l" aria-hidden="true"></div>
+      <div class="grip r" aria-hidden="true"></div>
+      <div class="hud">
+        <span id="tally">0 right</span>
+        <span id="clock">60</span>
+        <button id="end" type="button">End</button>
+      </div>
+      <div id="wordbox"><span id="word" aria-live="polite"></span></div>
+      <div class="hint" aria-hidden="true"><span id="hint-got"></span><span id="hint-pass"></span></div>
+    </div>
+
+    <div id="flash" aria-hidden="true"></div>
+  </div>
+</div>
+
+<script>
+const DESCRIBE = "Clue givers describe the card without saying any word on it.";
+const DECKS = [
+  {id:"christmas", name:"Christmas", tag:"Carols, cookies and the manger", rule:DESCRIBE, bg:"#c62b37", fg:"#fff5e1",
+   cards:"Santa Claus|Mrs. Claus|Rudolph|Frosty the Snowman|The Grinch|Elf on the Shelf|Santa's Elves|Santa's Workshop|North Pole|Reindeer|Sleigh Ride|Chimney|Stockings|Milk and Cookies|Naughty List|Candy Cane|Gingerbread Man|Gingerbread House|Sugar Cookies|Fruitcake|Eggnog|Hot Cocoa|Figgy Pudding|Peppermint Bark|Christmas Ham|Christmas Tree|Star on the Tree|Ornament|Tinsel|Wreath|Mistletoe|Holly|Poinsettia|Christmas Lights|Wrapping Paper|Gift Bow|Gift Card|Secret Santa|White Elephant|Ugly Sweater|Christmas Pajamas|Christmas Card|Christmas Morning|Advent Calendar|Snowman|Snowball Fight|Snow Angel|Snow Globe|Sledding|Ice Skating|Icicle|Fireplace|Nutcracker|Toy Train|Rocking Horse|Jingle Bells|Silent Night|Joy to the World|Away in a Manger|O Holy Night|The First Noel|Deck the Halls|Little Drummer Boy|Twelve Days of Christmas|Feliz Navidad|White Christmas|Hark! The Herald Angels Sing|O Come, All Ye Faithful|Caroling|Partridge in a Pear Tree|Five Golden Rings|Baby Jesus|Mary and Joseph|The Manger|Bethlehem|Three Wise Men|Shepherds|Angel|Star of Bethlehem|Gold, Frankincense and Myrrh|No Room at the Inn|Nativity Scene|Candlelight Service|Scrooge|Tiny Tim|Home Alone|It's a Wonderful Life|A Charlie Brown Christmas|The Polar Express|Elf|A Christmas Story|Miracle on 34th Street|Batteries Not Included|Christmas Dinner|Chestnuts Roasting|Sleigh Bells".split("|")},
+  {id:"bible", name:"Bible Stories", tag:"People, places and parables", rule:DESCRIBE, bg:"#2c3f94", fg:"#fdf3d7",
+   cards:"Noah's Ark|Adam and Eve|Garden of Eden|David and Goliath|Daniel in the Lions' Den|Jonah and the Big Fish|Moses|The Ten Commandments|Parting the Red Sea|The Burning Bush|The Ten Plagues|Joseph's Colorful Coat|Tower of Babel|Samson|Walls of Jericho|Queen Esther|Ruth and Naomi|King Solomon|King David|Abraham|Jacob's Ladder|Elijah|The Fiery Furnace|Manna from Heaven|The Golden Calf|Ark of the Covenant|Mount Sinai|The Rainbow|The Dove|Sling and Stone|Mary|John the Baptist|The Twelve Disciples|Peter|Paul|Doubting Thomas|Zacchaeus|The Good Samaritan|The Prodigal Son|Feeding the Five Thousand|Walking on Water|Water into Wine|Calming the Storm|Loaves and Fishes|The Last Supper|The Empty Tomb|Easter Morning|The Lord's Prayer|Psalm 23|The Good Shepherd|The Lost Sheep|Mustard Seed|Fishers of Men|Sermon on the Mount|Angel Gabriel|Lazarus|Mary and Martha|Road to Damascus|Pentecost|Jerusalem|Nazareth|Sea of Galilee|Jordan River|Garden of Gethsemane|The Wise and Foolish Builders".split("|")},
+  {id:"act", name:"Act It Out", tag:"Charades. No talking allowed", rule:"No talking. Clue givers act it out.", bg:"#f4bd3f", fg:"#1b1a12",
+   cards:"Wrapping a Present|Decorating the Tree|Building a Snowman|Shoveling Snow|Ice Skating|Slipping on Ice|Untangling Christmas Lights|Opening a Gift You Don't Like|Putting On a Tight Sweater|Riding a Horse|Milking a Cow|Flipping Pancakes|Brushing Your Teeth|Walking a Dog|Changing a Diaper|Taking a Selfie|Fishing|Bowling|Golfing|Swimming|Surfing|Playing Guitar|Playing Drums|Conducting an Orchestra|Rocking a Baby|Parallel Parking|Mowing the Lawn|Washing Windows|Hula Hooping|Jumping Rope|Lifting Weights|Tightrope Walker|Juggling|Baseball Pitcher|Shooting a Basketball|Painting a Wall|Hammering a Nail|Sneezing|Walking on Hot Sand|Eating Spaghetti|Cracking an Egg|Blowing Out Candles|Singing in the Shower|Riding a Roller Coaster|Flying a Kite|Rowing a Boat|Climbing a Ladder|Chopping Wood|Roasting Marshmallows|Sword Fighting|Robot|Chicken|Penguin|Monkey|Kangaroo|T-Rex|Sleepwalking|Hitchhiking|Ballet Dancer|Cheerleader|Cowboy With a Lasso|Trying to Stay Awake|Putting In Contact Lenses|Bull Rider|Mime in a Box".split("|")},
+  {id:"animals", name:"Animals", tag:"Easy for kids. Sounds welcome", rule:"Sounds and motions are fair game. Just don't say its name.", bg:"#0f7f83", fg:"#f2fff9",
+   cards:"Elephant|Giraffe|Penguin|Kangaroo|Flamingo|Gorilla|Dolphin|Octopus|Owl|Bald Eagle|Polar Bear|Sloth|Skunk|Porcupine|Chameleon|Peacock|Hippo|Rhino|Zebra|Camel|Llama|Moose|Reindeer|Donkey|Rooster|Turkey|Pig|Cow|Sheep|Goat|Horse|Golden Retriever|Chihuahua|Kitten|Hamster|Bunny|Squirrel|Raccoon|Beaver|Bat|Hummingbird|Woodpecker|Parrot|Duck|Swan|Frog|Turtle|Alligator|Rattlesnake|Shark|Whale|Jellyfish|Crab|Lobster|Seahorse|Butterfly|Honeybee|Ladybug|Firefly|Spider|Scorpion|Roadrunner|Coyote|Tiger|Lion|Cheetah|Panda|Koala|Otter|Walrus".split("|")},
+  {id:"movies", name:"Movie Night", tag:"Family films everybody knows", rule:"Describe the story or act out a scene. Don't say the title.", bg:"#4a2466", fg:"#fbeeff",
+   cards:"The Lion King|Toy Story|Frozen|Finding Nemo|Shrek|The Wizard of Oz|The Sound of Music|Mary Poppins|Star Wars|E.T.|Jurassic Park|Back to the Future|Home Alone|The Princess Bride|Indiana Jones|Titanic|Forrest Gump|Rocky|Top Gun|The Karate Kid|Beauty and the Beast|Aladdin|Cinderella|Snow White|The Little Mermaid|Moana|Encanto|Up|Cars|The Incredibles|Ratatouille|Monsters, Inc.|Inside Out|Coco|Despicable Me|Kung Fu Panda|Paddington|Mrs. Doubtfire|The Parent Trap|Honey, I Shrunk the Kids|The Sandlot|Remember the Titans|Hoosiers|The Chronicles of Narnia|Spider-Man|Superman|The Ten Commandments|Ben-Hur|Chariots of Fire|Field of Dreams|Apollo 13|Willy Wonka|Charlotte's Web|Babe|Free Willy|Lady and the Tramp|101 Dalmatians|Bambi|Dumbo|Pinocchio|Peter Pan|The Jungle Book|Mulan|Tangled|Zootopia|WALL-E|The Greatest Showman|Father of the Bride|Cheaper by the Dozen|The Santa Clause".split("|")},
+  {id:"arizona", name:"Arizona", tag:"Red rocks, critters and dry heat", rule:DESCRIBE, bg:"#c9582c", fg:"#fff3e2",
+   cards:"Grand Canyon|Saguaro Cactus|Red Rocks|Cathedral Rock|Bell Rock|Chapel of the Holy Cross|Pink Jeep Tour|Slide Rock|Oak Creek Canyon|Devil's Bridge|Tlaquepaque|Jerome|Flagstaff|Phoenix|Tucson|Route 66|Monument Valley|Antelope Canyon|Horseshoe Bend|Lake Powell|Hoover Dam|Meteor Crater|Petrified Forest|Painted Desert|Four Corners|Tombstone|O.K. Corral|Wyatt Earp|London Bridge|Colorado River|Montezuma Castle|Humphreys Peak|Roadrunner|Javelina|Rattlesnake|Scorpion|Gila Monster|Coyote|Tarantula|Tumbleweed|Prickly Pear|Monsoon|Haboob|Dry Heat|Snowbird|Swamp Cooler|Turquoise|Copper Mine|Cowboy Boots|Bolo Tie|Chimichanga|Navajo Taco|Sonoran Hot Dog|Hot Air Balloon|Arizona Cardinals|Diamondbacks|Phoenix Suns|Spring Training|Desert Sunset|Mule Ride|Stargazing|Sunscreen".split("|")}
+];
+
+const $ = id => document.getElementById(id);
+const KEY = "forehead-frenzy-v1";
+const SECS = [60, 90, 120];
+let S = {deck:"christmas", secs:60, teams:2, ctrl:"tilt", scores:[0,0,0,0], turn:0, seen:{}};
+let R = null, ac = null, master = null, hush = null, wl = null, booted = false, resetArmed = 0, endArmed = 0;
+const touches = new Map();
+
+const deck = () => DECKS.find(d => d.id === S.deck) || DECKS[0];
+const teamName = i => "Team " + (i + 1);
+const on = id => $(id).classList.contains("on");
+
+/* ---------- saved state ---------- */
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function load(d){
+  let saved = {};
+  try{ saved = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; }catch(e){}
+  const src = (d && d.deck) ? d : saved;
+  if(DECKS.some(x => x.id === src.deck)) S.deck = src.deck;
+  if(SECS.includes(src.secs)) S.secs = src.secs;
+  if([1,2,3,4].includes(src.teams)) S.teams = src.teams;
+  if(["tilt", "swipe", "tap"].includes(src.ctrl)) S.ctrl = src.ctrl;
+  if(Array.isArray(src.scores)) S.scores = [0,1,2,3].map(i => Math.max(0, src.scores[i] | 0));
+  if(Number.isInteger(src.turn) && src.turn >= 0 && src.turn < S.teams) S.turn = src.turn;
+  if(src.seen && typeof src.seen === "object"){
+    for(const x of DECKS) if(Array.isArray(src.seen[x.id])) S.seen[x.id] = src.seen[x.id].filter(Number.isInteger);
+  }
+}
+
+/* ---------- sound, buzz, screen awake ---------- */
+/* A quarter second of silence on a loop. While it plays, an iPhone lets the
+   game's sounds through even with the silent switch on. */
+function silentLoop(){
+  const n = 11025, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const str = (o, s) => { for(let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  str(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); str(8, "WAVE"); str(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 44100, true); v.setUint32(28, 88200, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  str(36, "data"); v.setUint32(40, n * 2, true);
+  const a = new Audio(URL.createObjectURL(new Blob([buf], {type:"audio/wav"})));
+  a.loop = true; a.setAttribute("playsinline", "");
+  return a;
+}
+function initAudio(){
+  try{ if(navigator.audioSession) navigator.audioSession.type = "playback"; }catch(e){}
+  try{ hush = hush || silentLoop(); const p = hush.play(); if(p && p.catch) p.catch(() => {}); }catch(e){}
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if(ac.state !== "running") ac.resume();
+    if(!master){
+      const comp = ac.createDynamicsCompressor();
+      master = ac.createGain(); master.gain.value = 0.9;
+      master.connect(comp); comp.connect(ac.destination);
+    }
+  }catch(e){ ac = null; master = null; }
+}
+function quiet(){ try{ hush && hush.pause(); }catch(e){} }
+function note(freq, at, dur, type, vol){
+  if(!ac || !master) return;
+  try{
+    const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || "triangle"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || 0.8, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master);
+    o.start(t); o.stop(t + dur + 0.03);
+  }catch(e){}
+}
+/* Pitched for small phone speakers: a rising chime for right, a falling buzz for pass. */
+const SFX = {
+  got(){ note(1047, 0, 0.16); note(1319, 0.1, 0.16); note(1568, 0.2, 0.42); note(2093, 0.2, 0.42, "sine", 0.4); },
+  pass(){ note(466, 0, 0.2, "sawtooth", 0.55); note(311, 0.17, 0.42, "sawtooth", 0.55); },
+  count(){ note(660, 0, 0.16); },
+  go(){ note(784, 0, 0.14); note(1175, 0.13, 0.36); },
+  tick(){ note(1245, 0, 0.07, "square", 0.4); },
+  time(){ for(let i = 0; i < 6; i++) note(i % 2 ? 622 : 880, i * 0.15, 0.14, "square", 0.55); note(415, 0.9, 0.8, "sawtooth", 0.6); }
+};
+const sfx = k => { try{ SFX[k](); }catch(e){} };
+const buzz = p => { try{ navigator.vibrate && navigator.vibrate(p); }catch(e){} };
+async function wake(){ try{ wl = await navigator.wakeLock.request("screen"); }catch(e){ wl = null; } }
+function unwake(){ try{ wl && wl.release(); }catch(e){} wl = null; }
+
+/* ---------- tilt ---------- */
+/* z says how far the screen faces the sky (+1) or the floor (-1). It comes from the
+   phone's orientation and does not depend on which way the phone is turned sideways.
+   A tilt only counts after the phone has been held upright for a moment. */
+const TILT = {down:-0.68, up:0.84, lo:-0.4, hi:0.6};
+const tilt = {listening:false, seen:0, failed:false, z:0, armed:false, calm:0};
+function onOrient(e){
+  if(typeof e.beta !== "number" || typeof e.gamma !== "number") return;
+  const rad = Math.PI / 180;
+  feedTilt(Math.cos(e.beta * rad) * Math.cos(e.gamma * rad));
+}
+/* Takes z directly, so a native shell can feed it from the phone's own motion sensor. */
+function feedTilt(nz){
+  if(typeof nz !== "number" || !isFinite(nz)) return;
+  const now = performance.now(), first = !tilt.seen || tilt.failed;
+  tilt.z = tilt.seen ? tilt.z * 0.5 + nz * 0.5 : nz;
+  tilt.seen = now;
+  if(first){ tilt.failed = false; if(!$("stage").hidden) controlText(); }
+  if(S.ctrl !== "tilt" || $("stage").hidden) return;
+  const z = tilt.z;
+  if(z > TILT.lo && z < TILT.hi){
+    if(!tilt.calm) tilt.calm = now;
+    if(now - tilt.calm > 180) tilt.armed = true;
+    return;
+  }
+  tilt.calm = 0;
+  if(!tilt.armed) return;
+  if(z <= TILT.down){ tilt.armed = false; answer(true); }
+  else if(z >= TILT.up){ tilt.armed = false; answer(false); }
+}
+/* iPhones ask the player for permission, and only from a tap. Whatever the answer,
+   the game listens, and decides by whether motion actually arrives. */
+async function motionOn(){
+  if(tilt.listening) return true;
+  const D = window.DeviceOrientationEvent;
+  if(!D) return false;
+  try{ if(typeof D.requestPermission === "function") await D.requestPermission(); }catch(e){}
+  addEventListener("deviceorientation", onOrient);
+  tilt.listening = true;
+  return true;
+}
+function controlText(){
+  const lost = S.ctrl === "tilt" && tilt.failed, m = lost ? "swipe" : S.ctrl;
+  const T = {
+    tilt: ["Tilt the phone down until the screen faces the floor.", "Tilt it up until the screen faces the ceiling.", "Hold it upright, then tilt to hear each sound.", "Tilt down = got it", "Tilt up = pass"],
+    swipe: ["Swipe down, toward your chin.", "Swipe up, toward your hair.", "Swipe now to hear each sound.", "Swipe down = got it", "Swipe up = pass"],
+    tap: ["Quick tap on this half. It sits under your right hand.", "Quick tap on this half. It sits under your left hand.", "Tap a side now to hear its sound.", "Tap this half = got it", "Tap this half = pass"]
+  }[m];
+  $("how-got").textContent = T[0]; $("how-pass").textContent = T[1];
+  $("try").textContent = (lost ? "This phone is not sharing motion, so swipe instead. " : "") + T[2];
+  $("hint-got").textContent = T[3]; $("hint-pass").textContent = T[4];
+}
+
+/* ---------- screens ---------- */
+/* Where the browser allows it (Android), the round takes the whole screen in landscape. */
+function goFull(){
+  try{
+    const el = $("stage");
+    if(!el.requestFullscreen || document.fullscreenElement) return;
+    el.requestFullscreen({navigationUI:"hide"}).then(() => {
+      try{ const p = window.screen.orientation.lock("landscape"); if(p && p.catch) p.catch(() => {}); }catch(e){}
+    }).catch(() => {});
+  }catch(e){}
+}
+function exitFull(){
+  try{ if(document.fullscreenElement){ const p = document.exitFullscreen(); if(p && p.catch) p.catch(() => {}); } }catch(e){}
+}
+function show(name){
+  if(name !== "stage"){ exitFull(); unwake(); quiet(); }
+  $("home").hidden = name !== "home";
+  $("results").hidden = name !== "results";
+  $("stage").hidden = name !== "stage";
+  document.body.style.overflow = name === "stage" ? "hidden" : "";
+  if(name !== "stage") window.scrollTo(0, 0);
+}
+function view(id){
+  for(const v of document.querySelectorAll(".view")) v.classList.toggle("on", v.id === id);
+}
+/* The stage always reads in landscape. On a portrait screen it is turned a quarter turn. */
+function layout(){
+  const w = window.innerWidth, h = window.innerHeight, portrait = h > w;
+  const sw = portrait ? h : w, sh = portrait ? w : h, st = $("inner").style;
+  st.setProperty("--sw", sw + "px");
+  st.setProperty("--sh", sh + "px");
+  st.setProperty("--rot", portrait ? "90deg" : "0deg");
+  st.setProperty("--u", (sh / 100) + "px");
+  if(on("v-card")) fitWord();
+}
+/* A touch in stage coordinates, whichever way the stage is turned. */
+function stagePoint(e){
+  const w = window.innerWidth, h = window.innerHeight;
+  return h > w ? {x:e.clientY, y:w - e.clientX, w:h, h:w} : {x:e.clientX, y:e.clientY, w:w, h:h};
+}
+function fitWord(){
+  const box = $("wordbox"), el = $("word");
+  let lo = 14, hi = Math.max(16, box.clientHeight);
+  for(let i = 0; i < 9; i++){
+    const mid = (lo + hi) / 2;
+    el.style.fontSize = mid + "px";
+    if(el.scrollWidth > box.clientWidth + 1 || el.offsetHeight > box.clientHeight) hi = mid; else lo = mid;
+  }
+  el.style.fontSize = Math.floor(lo) + "px";
+}
+
+/* ---------- home ---------- */
+function seg(host, values, label, current, pick){
+  host.textContent = "";
+  for(const v of values){
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = label(v);
+    b.setAttribute("aria-pressed", String(v === current));
+    b.addEventListener("click", () => pick(v));
+    host.appendChild(b);
+  }
+}
+function board(host){
+  host.textContent = "";
+  for(let i = 0; i < S.teams; i++){
+    const c = document.createElement("div");
+    c.className = "chip" + (i === S.turn ? " up" : "");
+    const n = document.createElement("span"); n.textContent = teamName(i);
+    const p = document.createElement("i"); p.textContent = S.scores[i];
+    c.append(n, p); host.appendChild(c);
+  }
+}
+function renderHome(){
+  const host = $("decks"); host.textContent = "";
+  for(const d of DECKS){
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "deck";
+    b.style.setProperty("--bg", d.bg); b.style.setProperty("--fg", d.fg);
+    b.setAttribute("aria-pressed", String(d.id === S.deck));
+    const c = document.createElement("em"); c.textContent = d.cards.length + " cards";
+    const n = document.createElement("b"); n.textContent = d.name;
+    const t = document.createElement("small"); t.textContent = d.tag;
+    b.append(c, n, t);
+    b.addEventListener("click", () => { S.deck = d.id; save(); renderHome(); });
+    host.appendChild(b);
+  }
+  seg($("secs"), SECS, v => v + " sec", S.secs, v => { S.secs = v; save(); renderHome(); });
+  seg($("teams"), [1,2,3,4], v => v === 1 ? "Solo" : String(v), S.teams, v => {
+    S.teams = v; if(S.turn >= v) S.turn = 0; save(); renderHome();
+  });
+  seg($("ctrl"), ["tilt", "swipe", "tap"], v => v[0].toUpperCase() + v.slice(1), S.ctrl, v => { S.ctrl = v; save(); renderHome(); });
+  $("ctrlnote").textContent = S.ctrl === "tilt"
+    ? (tilt.failed ? "This phone is not sharing motion, so swipe down for got it and up for pass." : "Tilt the phone down for got it, up for pass. Swiping works too.")
+    : S.ctrl === "swipe" ? "Swipe down for got it, up for pass. Anywhere on the screen works."
+    : "Quick tap on the left half for got it, the right half for pass.";
+  $("boardwrap").hidden = S.teams < 2;
+  board($("board"));
+  if(S.teams > 1){
+    const r = document.createElement("button");
+    r.type = "button"; r.className = "link"; r.id = "reset";
+    r.textContent = resetArmed ? "Tap again to clear scores" : "Reset scores";
+    r.addEventListener("click", () => {
+      if(resetArmed){ clearTimeout(resetArmed); resetArmed = 0; S.scores = [0,0,0,0]; S.turn = 0; save(); renderHome(); }
+      else { resetArmed = setTimeout(() => { resetArmed = 0; renderHome(); }, 3000); renderHome(); }
+    });
+    $("board").appendChild(r);
+  }
+  $("start").textContent = S.teams > 1 ? "Start " + teamName(S.turn) + "'s round" : "Start round";
+}
+
+/* ---------- a round ---------- */
+function shuffle(a){
+  for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function buildQueue(){
+  const d = deck(), seen = new Set(S.seen[d.id] || []);
+  let idx = d.cards.map((_, i) => i).filter(i => !seen.has(i));
+  if(!idx.length){ S.seen[d.id] = []; idx = d.cards.map((_, i) => i); }
+  return shuffle(idx);
+}
+function openReady(){
+  const d = deck(), el = $("stage"), tap = S.ctrl === "tap";
+  el.style.setProperty("--bg", d.bg); el.style.setProperty("--fg", d.fg);
+  el.dataset.ctrl = S.ctrl;
+  $("rk").textContent = (S.teams > 1 ? teamName(S.turn) + " · " : "") + d.name + " · " + S.secs + " seconds";
+  controlText();
+  $("rule").textContent = d.rule;
+  $("flash").className = "";
+  touches.clear();
+  show("stage"); view("v-ready"); layout();
+  initAudio(); wake();
+  if(S.ctrl === "tilt"){
+    tilt.armed = false; tilt.calm = 0;
+    motionOn().then(ok => {
+      if(!ok){ tilt.failed = true; controlText(); return; }
+      setTimeout(() => { if(!tilt.seen){ tilt.failed = true; controlText(); } }, 1500);
+    });
+  }
+  goFull();
+}
+function countdown(){
+  initAudio();
+  R = {queue:buildQueue(), results:[], cur:null, locked:false, done:false, lastS:-1, raf:0, cd:0};
+  let n = 3;
+  $("num").textContent = n; view("v-count"); sfx("count");
+  R.cd = setInterval(() => {
+    n--;
+    if(n > 0){ $("num").textContent = n; sfx("count"); }
+    else { clearInterval(R.cd); begin(); }
+  }, 1000);
+}
+function begin(){
+  R.endAt = Date.now() + S.secs * 1000;
+  $("tally").textContent = "0 right";
+  $("clock").classList.remove("hot");
+  clearTimeout(endArmed); endArmed = 0; $("end").textContent = "End";
+  tilt.armed = false; tilt.calm = 0;
+  view("v-card"); sfx("go");
+  nextCard(); tick();
+}
+function nextCard(){
+  const d = deck();
+  if(!R.queue.length){ S.seen[d.id] = []; R.queue = buildQueue(); }
+  R.cur = R.queue.pop();
+  (S.seen[d.id] = S.seen[d.id] || []).push(R.cur);
+  $("word").textContent = d.cards[R.cur];
+  fitWord();
+}
+function tick(){
+  if(!R || R.done) return;
+  const left = Math.max(0, R.endAt - Date.now()), s = Math.ceil(left / 1000);
+  if(s !== R.lastS){
+    R.lastS = s; $("clock").textContent = s;
+    $("clock").classList.toggle("hot", s <= 10);
+    if(s <= 5 && s > 0) sfx("tick");
+  }
+  $("barfill").style.transform = "scaleX(" + (left / (S.secs * 1000)) + ")";
+  if(left <= 0) return finish(true);
+  R.raf = requestAnimationFrame(tick);
+}
+/* An answer during a round scores the card. On the ready screen it is a practice run. */
+function answer(ok){
+  if(on("v-card")) mark(ok);
+  else if(on("v-ready")) demo(ok);
+}
+function demo(ok){
+  sfx(ok ? "got" : "pass"); buzz(ok ? 40 : [30, 40, 30]);
+  const el = $(ok ? "demo-got" : "demo-pass");
+  el.classList.add("hit");
+  setTimeout(() => el.classList.remove("hit"), 280);
+}
+function mark(ok){
+  if(!R || R.done || R.locked || R.cur === null) return;
+  R.locked = true;
+  R.results.push({w: deck().cards[R.cur], ok});
+  R.cur = null;
+  $("tally").textContent = R.results.filter(r => r.ok).length + " right";
+  const f = $("flash");
+  f.textContent = ok ? "Got it!" : "Pass";
+  f.className = "on " + (ok ? "got" : "pass");
+  sfx(ok ? "got" : "pass"); buzz(ok ? 40 : [30, 40, 30]);
+  setTimeout(() => {
+    if(!R || R.done) return;
+    nextCard(); f.className = ""; R.locked = false;
+  }, 560);
+}
+function finish(timeUp){
+  if(!R || R.done) return;
+  R.done = true;
+  cancelAnimationFrame(R.raf); clearInterval(R.cd);
+  if(R.cur !== null && R.cur !== undefined) R.results.push({w: deck().cards[R.cur], ok: null});
+  if(timeUp){
+    const f = $("flash"); f.textContent = "Time!"; f.className = "on time";
+    sfx("time"); buzz([120, 60, 120, 60, 300]);
+    setTimeout(showResults, 1500);
+  } else showResults();
+}
+function showResults(){
+  const d = deck(), n = R.results.filter(r => r.ok).length, team = S.turn;
+  S.scores[team] += n;
+  if(S.teams > 1) S.turn = (S.turn + 1) % S.teams;
+  save();
+  $("r-kicker").textContent = (S.teams > 1 ? teamName(team) + " · " : "") + d.name;
+  $("r-score").textContent = n;
+  const ul = $("r-list"); ul.textContent = "";
+  if(!R.results.length){
+    const li = document.createElement("li"); li.className = "no"; li.textContent = "No cards played this round."; ul.appendChild(li);
+  }
+  for(const r of R.results){
+    const li = document.createElement("li"); li.className = r.ok ? "ok" : "no";
+    const w = document.createElement("div"); w.textContent = r.w;
+    const t = document.createElement("span"); t.textContent = r.ok ? "Got it" : r.ok === false ? "Passed" : "Out of time";
+    li.append(w, t); ul.appendChild(li);
+  }
+  $("r-boardwrap").hidden = S.teams < 2;
+  board($("r-board"));
+  $("again").textContent = S.teams > 1 ? teamName(S.turn) + "'s turn" : "Play again";
+  $("flash").className = "";
+  R = null;
+  show("results");
+}
+
+/* ---------- wiring ---------- */
+$("start").addEventListener("click", openReady);
+$("again").addEventListener("click", openReady);
+$("change").addEventListener("click", () => { renderHome(); show("home"); });
+$("back").addEventListener("click", () => { renderHome(); show("home"); });
+$("ready").addEventListener("click", countdown);
+$("end").addEventListener("click", () => {
+  if(endArmed){ clearTimeout(endArmed); endArmed = 0; $("end").textContent = "End"; finish(false); }
+  else { $("end").textContent = "Tap again to end"; endArmed = setTimeout(() => { endArmed = 0; $("end").textContent = "End"; }, 2500); }
+});
+$("soundtest").addEventListener("click", () => {
+  const b = $("soundtest");
+  initAudio(); sfx("got");
+  b.textContent = "Got it, then pass";
+  setTimeout(() => sfx("pass"), 750);
+  setTimeout(() => { b.textContent = "Play test sounds"; if($("stage").hidden) quiet(); }, 2200);
+});
+
+/* Answers. A swipe needs real travel, and a tap must be quick, so a resting grip finger never counts. */
+const stageEl = $("stage");
+function swiped(t, p){
+  const dx = p.x - t.x, dy = p.y - t.y;
+  if(Math.abs(dy) < Math.max(44, p.h * 0.13) || Math.abs(dy) < Math.abs(dx) * 1.2) return 0;
+  return dy > 0 ? 1 : -1;
+}
+stageEl.addEventListener("pointerdown", e => {
+  if(e.target.closest("button")) return;
+  const p = stagePoint(e);
+  touches.set(e.pointerId, {x:p.x, y:p.y, at:performance.now(), done:false});
+});
+stageEl.addEventListener("pointermove", e => {
+  const t = touches.get(e.pointerId);
+  if(!t || t.done || S.ctrl === "tap") return;
+  const dir = swiped(t, stagePoint(e));
+  if(dir){ t.done = true; answer(dir > 0); }
+});
+stageEl.addEventListener("pointerup", e => {
+  const t = touches.get(e.pointerId);
+  touches.delete(e.pointerId);
+  if(!t || t.done) return;
+  const p = stagePoint(e);
+  if(S.ctrl !== "tap"){
+    const dir = swiped(t, p);
+    if(dir) answer(dir > 0);
+    return;
+  }
+  const quick = performance.now() - t.at < 500 && Math.hypot(p.x - t.x, p.y - t.y) < 26;
+  if(quick && p.x > p.w * 0.12 && p.x < p.w * 0.88) answer(p.x < p.w / 2);
+});
+stageEl.addEventListener("pointercancel", e => touches.delete(e.pointerId));
+stageEl.addEventListener("touchmove", e => e.preventDefault(), {passive:false});
+addEventListener("keydown", e => {
+  if($("stage").hidden) return;
+  if(e.key === "ArrowDown" || e.key === "ArrowLeft"){ e.preventDefault(); answer(true); }
+  if(e.key === "ArrowUp" || e.key === "ArrowRight"){ e.preventDefault(); answer(false); }
+});
+addEventListener("resize", layout);
+addEventListener("orientationchange", () => setTimeout(layout, 200));
+
+function start(d){
+  if(booted) return;
+  booted = true;
+  load(d || {});
+  renderHome(); layout();
+}
+start({});
+
+/* ---------- installed app and offline play ---------- */
+const standalone = matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches || navigator.standalone === true;
+const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+let installEvent = null;
+function installText(){
+  $("installnote").textContent = standalone ? "Installed. Open it from your home screen any time."
+    : ios ? "To install it, open this page in Safari, tap Share, then Add to Home Screen."
+    : installEvent ? "Install it to play full screen from your home screen."
+    : "To install it, open your browser menu and tap Install app or Add to Home screen.";
+  $("installbtn").parentElement.hidden = !installEvent || standalone;
+}
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvent = e; installText(); });
+addEventListener("appinstalled", () => { installEvent = null; installText(); });
+$("installbtn").addEventListener("click", () => {
+  if(!installEvent) return;
+  installEvent.prompt(); installEvent = null; installText();
+});
+installText();
+if("serviceWorker" in navigator){
+  $("offline").textContent = "Saving the game to this phone for offline play.";
+  navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(() => {
+    $("offline").textContent = "Saved on this phone. It plays without internet.";
+  }).catch(() => { $("offline").textContent = "Could not save the game for offline play. It still works online."; });
+} else $("offline").textContent = "This browser cannot save the game for offline play.";
+</script>
+</body>
+</html>

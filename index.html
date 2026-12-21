@@ -179,7 +179,7 @@ h2{margin:0 0 10px;font:700 13px/1 var(--body);letter-spacing:.14em;text-transfo
     <div>
       <h2 id="h-sound">Sound</h2>
       <div class="seg"><button id="soundtest" type="button">Play test sounds</button></div>
-      <p class="note">No sound? Turn the volume up. On an iPhone, also switch off silent mode.</p>
+      <p class="note" id="soundnote">No sound? Turn the volume up. On an iPhone, also switch off silent mode.</p>
     </div>
   </section>
 
@@ -285,7 +285,12 @@ const DECKS = [
 ];
 
 const $ = id => document.getElementById(id);
-const KEY = "forehead-frenzy-v1";
+/* The iPhone app sets FF_NATIVE. It reads the motion sensor itself, gives real
+   haptics, keeps the screen awake, and paints the strips beside the notch to match the screen. */
+const NATIVE = window.FF_NATIVE === true;
+const tell = m => { try{ if(NATIVE) window.webkit.messageHandlers.ff.postMessage(m); }catch(e){} };
+const paint = c => tell({bg:c});
+const SAVE_NAME = "forehead-frenzy-v1";
 const SECS = [60, 90, 120];
 let S = {deck:"christmas", secs:60, teams:2, ctrl:"tilt", scores:[0,0,0,0], turn:0, seen:{}};
 let R = null, ac = null, master = null, hush = null, wl = null, booted = false, resetArmed = 0, endArmed = 0;
@@ -296,10 +301,10 @@ const teamName = i => "Team " + (i + 1);
 const on = id => $(id).classList.contains("on");
 
 /* ---------- saved state ---------- */
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function save(){ try{ localStorage.setItem(SAVE_NAME, JSON.stringify(S)); }catch(e){} }
 function load(d){
   let saved = {};
-  try{ saved = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; }catch(e){}
+  try{ saved = JSON.parse(localStorage.getItem(SAVE_NAME) || "{}") || {}; }catch(e){}
   const src = (d && d.deck) ? d : saved;
   if(DECKS.some(x => x.id === src.deck)) S.deck = src.deck;
   if(SECS.includes(src.secs)) S.secs = src.secs;
@@ -362,9 +367,9 @@ const SFX = {
   time(){ for(let i = 0; i < 6; i++) note(i % 2 ? 622 : 880, i * 0.15, 0.14, "square", 0.55); note(415, 0.9, 0.8, "sawtooth", 0.6); }
 };
 const sfx = k => { try{ SFX[k](); }catch(e){} };
-const buzz = p => { try{ navigator.vibrate && navigator.vibrate(p); }catch(e){} };
-async function wake(){ try{ wl = await navigator.wakeLock.request("screen"); }catch(e){ wl = null; } }
-function unwake(){ try{ wl && wl.release(); }catch(e){} wl = null; }
+const buzz = p => { try{ if(NATIVE) tell({buzz: typeof p === "number" ? "got" : p.length > 3 ? "time" : "pass"}); else navigator.vibrate && navigator.vibrate(p); }catch(e){} };
+async function wake(){ tell({awake:true}); try{ wl = await navigator.wakeLock.request("screen"); }catch(e){ wl = null; } }
+function unwake(){ tell({awake:false}); try{ wl && wl.release(); }catch(e){} wl = null; }
 
 /* ---------- tilt ---------- */
 /* z says how far the screen faces the sky (+1) or the floor (-1). It comes from the
@@ -377,7 +382,9 @@ function onOrient(e){
   const rad = Math.PI / 180;
   feedTilt(Math.cos(e.beta * rad) * Math.cos(e.gamma * rad));
 }
-/* Takes z directly, so a native shell can feed it from the phone's own motion sensor. */
+/* Takes z directly. The iPhone app calls ffTilt about 30 times a second with z from
+   the phone's own motion sensor. */
+window.ffTilt = z => { if(typeof z === "number") feedTilt(Math.max(-1, Math.min(1, z))); };
 function feedTilt(nz){
   if(typeof nz !== "number" || !isFinite(nz)) return;
   const now = performance.now(), first = !tilt.seen || tilt.failed;
@@ -400,6 +407,7 @@ function feedTilt(nz){
    the game listens, and decides by whether motion actually arrives. */
 async function motionOn(){
   if(tilt.listening) return true;
+  if(NATIVE){ tilt.listening = true; return true; }
   const D = window.DeviceOrientationEvent;
   if(!D) return false;
   try{ if(typeof D.requestPermission === "function") await D.requestPermission(); }catch(e){}
@@ -439,6 +447,7 @@ function show(name){
   $("results").hidden = name !== "results";
   $("stage").hidden = name !== "stage";
   document.body.style.overflow = name === "stage" ? "hidden" : "";
+  paint(name === "stage" ? deck().bg : "#0f241d");
   if(name !== "stage") window.scrollTo(0, 0);
 }
 function view(id){
@@ -620,10 +629,11 @@ function mark(ok){
   const f = $("flash");
   f.textContent = ok ? "Got it!" : "Pass";
   f.className = "on " + (ok ? "got" : "pass");
+  paint(ok ? "#1f9d63" : "#20262b");
   sfx(ok ? "got" : "pass"); buzz(ok ? 40 : [30, 40, 30]);
   setTimeout(() => {
     if(!R || R.done) return;
-    nextCard(); f.className = ""; R.locked = false;
+    nextCard(); f.className = ""; R.locked = false; paint(deck().bg);
   }, 560);
 }
 function finish(timeUp){
@@ -632,7 +642,7 @@ function finish(timeUp){
   cancelAnimationFrame(R.raf); clearInterval(R.cd);
   if(R.cur !== null && R.cur !== undefined) R.results.push({w: deck().cards[R.cur], ok: null});
   if(timeUp){
-    const f = $("flash"); f.textContent = "Time!"; f.className = "on time";
+    const f = $("flash"); f.textContent = "Time!"; f.className = "on time"; paint("#d23341");
     sfx("time"); buzz([120, 60, 120, 60, 300]);
     setTimeout(showResults, 1500);
   } else showResults();
@@ -747,7 +757,8 @@ $("installbtn").addEventListener("click", () => {
   installEvent.prompt(); installEvent = null; installText();
 });
 installText();
-if("serviceWorker" in navigator){
+if(NATIVE){ $("h-install").parentElement.hidden = true; $("soundnote").textContent = "No sound? Turn the volume up."; }
+else if("serviceWorker" in navigator){
   $("offline").textContent = "Saving the game to this phone for offline play.";
   navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(() => {
     $("offline").textContent = "Saved on this phone. It plays without internet.";

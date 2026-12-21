@@ -12,6 +12,7 @@ It is a plain web app with no build step and no server. Once opened, it is saved
 - `fonts/` holds the two typefaces (Barlow Condensed and Figtree, both under the SIL Open Font License).
 - `decks.json` is the decks as data, for a native build. The web app does not read it.
 - `HANDOFF.md` records the state of the work: what is tested, what is not, and what was decided.
+- `ios/` is the iPhone app: a small native shell that shows this same page. It copies `index.html`, `fonts/` and `icons/` from this folder when it is built, so there is one copy of the game.
 
 ## Run it
 
@@ -33,3 +34,18 @@ A phone picks up a published change on its second open: the first open refreshes
 ## Answering
 
 Tilt is the default. Swipe and tap are options on the home screen, and swiping always works as a backup. If a phone does not share its motion sensor, the game says so and uses swipes.
+
+## The iPhone app
+
+Open `ios/ForeheadFrenzy.xcodeproj` in Xcode, pick your team under Signing, and run it on a phone. To keep a team id out of the project file, put it in `ios/Config/Local.xcconfig`, which is not tracked:
+
+    DEVELOPMENT_TEAM = YOURTEAMID
+
+The page knows it is inside the app because the app sets `window.FF_NATIVE` before the page runs. The app then:
+
+- reads the motion sensor itself and passes the tilt to the page through `window.ffTilt(z)`, where `z` is +1 when the screen faces the sky and -1 when it faces the floor;
+- gives haptic taps for got it, pass and time up;
+- keeps the screen awake during a round;
+- colors the strips beside the notch to match the screen.
+
+The app picks up a change to the game the next time it is built.

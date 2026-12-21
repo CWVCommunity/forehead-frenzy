@@ -1,0 +1,2 @@
+// Base settings. Local.xcconfig (gitignored) holds DEVELOPMENT_TEAM.
+#include? "Local.xcconfig"

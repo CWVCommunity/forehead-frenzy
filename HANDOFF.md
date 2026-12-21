@@ -65,10 +65,11 @@ Added on 2026-12-20, from the owner's Mac:
 - The app was built for the simulator and, signed, for a real iPhone. In the simulator, with the scripted tilt (`-ffTiltDemo`, debug builds only), a full round scored 17 with got it and pass alternating, the results list matched, and the strips beside the notch followed the screen color in portrait and landscape.
 - The app's Swift was read against the contract above and built in Debug and Release with no warnings. Three findings were fixed: the screen-awake flag is reset when the app leaves the foreground or the page restarts, the audio session is switched back on after an interruption, and the haptics are warmed up at the start of a round. After the fixes a round was sent to the background and brought back in the simulator, and it carried on.
 - Every file the service worker saves is served by the live site.
+- The signed app was installed on the owner's iPhone. He tried it and reported that the tilt works. The `TILT` numbers are unchanged from the first guess.
 
 Not tested:
 
-- **No real phone has run the tilt code**, in the browser or in the app. The thresholds are a first guess.
+- The tilt on the website in a phone's browser. Only the app has been tried on a real phone.
 - Sound on a real iPhone, in Safari or in the app, including the silent-switch workaround described below.
 - The iPhone motion permission prompt in Safari.
 - Installing to a home screen on either platform.
@@ -155,7 +156,7 @@ An earlier copy of the game also exists as a private page in the owner's Claude 
 
 ## Next steps
 
-1. Play a real round on the owner's phone, in the app and on the website, and tune `TILT` from what happens. The two trigger thresholds are the likeliest to need it.
+1. Play full rounds with a group and tune `TILT` if tilts misfire or get missed. The two trigger thresholds are the likeliest to need it. Try the website on a phone too.
 2. Confirm the sounds play with the silent switch on, in both.
 3. In the app, confirm the haptics and that the screen stays awake through a round.
 4. Then decide whether a store release is wanted. If so, settle the name and check it for conflicts, and decide pricing.

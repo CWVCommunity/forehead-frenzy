@@ -14,9 +14,9 @@ struct ContentView: View {
         .persistentSystemOverlays(.hidden)
         .defersSystemGestures(on: .all)
         .onChange(of: scenePhase) { phase in
-            if phase == .active { bridge.startMotion() } else { bridge.stopMotion() }
+            if phase == .active { bridge.becameActive() } else { bridge.leftForeground() }
         }
-        .onAppear { if scenePhase == .active { bridge.startMotion() } }
+        .onAppear { if scenePhase == .active { bridge.becameActive() } }
     }
 }
 
@@ -63,13 +63,16 @@ struct WebView: UIViewRepresentable {
             decisionHandler(navigationAction.request.url?.isFileURL == true ? .allow : .cancel)
         }
 
-        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { load(webView) }
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+            bridge.pageRestarted()
+            load(webView)
+        }
 
         func userContentController(_ ucc: WKUserContentController, didReceive message: WKScriptMessage) {
             guard let dict = message.body as? [String: Any] else { return }
             if let bg = dict["bg"] as? String { bridge.setBackground(hex: bg) }
             if let buzz = dict["buzz"] as? String { bridge.buzz(buzz) }
-            if let awake = dict["awake"] as? Bool { UIApplication.shared.isIdleTimerDisabled = awake }
+            if let awake = dict["awake"] as? Bool { bridge.setAwake(awake) }
         }
     }
 }

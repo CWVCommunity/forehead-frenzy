@@ -19,6 +19,7 @@ A static web app. No framework, no build step, no server code, no accounts, and 
 | `manifest.webmanifest`, `icons/` | Make it installable to a home screen. |
 | `fonts/` | Barlow Condensed (700, 800) and Figtree (variable). Both SIL Open Font License, self-hosted so nothing loads from outside. |
 | `decks.json` | The decks as data, exported from `index.html` by `tools/export-decks.mjs`. The web app does not read it. It is there for a native build. |
+| `ios/` | The iPhone app: a small native shell that shows the same `index.html`. See "On an iPhone" below. |
 
 Run it locally from the repository root:
 
@@ -57,12 +58,21 @@ Tested in headless Chromium at a phone-sized viewport:
 - Swipe and tap, with simulated pointer input. A plain tap does nothing in swipe mode, and a tap on the grip ends does nothing in tap mode.
 - Offline: the page, fonts, icons and manifest all load with the network switched off.
 
+Added on 2026-12-20, from the owner's Mac:
+
+- The same checks were repeated on the current files in headless Chrome, through both tilt paths (browser orientation events and the app's `ffTilt`), plus a full 60 second round that ended on its own, team turns, an offline reload and the fonts. No errors.
+- The messages the page sends the app were checked one by one: screen color, haptic and screen-awake, for a round start, got it, pass, time up and the results screen.
+- The app was built for the simulator and, signed, for a real iPhone. In the simulator, with the scripted tilt (`-ffTiltDemo`, debug builds only), a full round scored 17 with got it and pass alternating, the results list matched, and the strips beside the notch followed the screen color in portrait and landscape.
+- The app's Swift was read against the contract above and built in Debug and Release with no warnings. Three findings were fixed: the screen-awake flag is reset when the app leaves the foreground or the page restarts, the audio session is switched back on after an interruption, and the haptics are warmed up at the start of a round. After the fixes a round was sent to the background and brought back in the simulator, and it carried on.
+- Every file the service worker saves is served by the live site.
+
 Not tested:
 
-- **No real phone has run the tilt code.** The thresholds are a first guess.
-- Sound on a real iPhone, including the silent-switch workaround described below.
-- The iPhone motion permission prompt.
+- **No real phone has run the tilt code**, in the browser or in the app. The thresholds are a first guess.
+- Sound on a real iPhone, in Safari or in the app, including the silent-switch workaround described below.
+- The iPhone motion permission prompt in Safari.
 - Installing to a home screen on either platform.
+- In the app on a real phone: haptics, the screen staying awake, and where swipes land around the notch.
 
 ## Decisions
 
@@ -86,6 +96,7 @@ Chosen by the builder and not ruled on by the owner, so all of it is open to cha
 - Tilt as the default answer, and the tilt thresholds.
 - The look: a deep spruce green home screen with cream, gold and a candy-stripe rule. Each deck plays on its own full-bleed color. Barlow Condensed for display type, Figtree for text.
 - `noindex` on the page, so search engines leave it alone until the owner decides otherwise.
+- The app's home screen name (Frenzy) and its bundle id.
 - No analytics, no accounts, no network calls.
 
 ## How tilt works
@@ -114,26 +125,37 @@ Every sound is synthesized with Web Audio, so there are no audio files. They are
 
 An iPhone mutes Web Audio when its silent switch is on. The page works around that in two ways: it sets `navigator.audioSession.type = "playback"` where that exists, and it loops a silent `<audio>` clip during a round. Neither has been checked on a real iPhone. One side effect to expect is that music playing from another app on the same phone may pause.
 
-## Notes for getting it onto an iPhone
+## On an iPhone
 
-Two routes, fastest first.
+There are two ways to play, and both are in place.
 
-**1. Home screen web app.** Serve this folder over HTTPS, open it in Safari, tap Share, then Add to Home Screen. That gives an icon, full screen, tilt, sound and offline play with no build. GitHub Pages from `main` at the root would put it at `https://cwvcommunity.github.io/forehead-frenzy/`. Check Settings, then Pages, to see whether it is switched on.
+**1. The website.** GitHub Pages serves `main` from the root at `https://cwvcommunity.github.io/forehead-frenzy/`. Open it in Safari, tap Share, then Add to Home Screen. That gives an icon, full screen, tilt, sound and offline play. A push to `main` republishes it in about a minute.
 
-**2. A native shell around this folder.** Load `index.html` in a web view and keep everything else. None of the following has been verified:
+**2. The app, in `ios/`.** A SwiftUI app with one web view that shows the same `index.html`. The Xcode project copies `index.html`, `fonts/` and `icons/` from the repository root when it builds, so there is one copy of the game. The app:
 
-- `deviceorientation` events may not reach a web view that loads local files. If they do not, read the phone's motion natively and call `feedTilt(z)` in the page a few dozen times a second. With Core Motion, `z = -gravity.z`, because gravity reads (0, 0, -1) when the phone lies face up. Whatever the source, check the sign on a real phone: face up on a table must read +1.
-- The web view must allow inline media playback without a user gesture, or the sounds will not play.
-- The service worker is not needed in a native shell. The page copes without it.
-- Locking the app to landscape is fine. The stage handles either orientation.
+- sets `window.FF_NATIVE = true` before the page runs, which is how the page knows it is inside the app;
+- reads the motion sensor with Core Motion and calls `window.ffTilt(z)` 30 times a second, with `z = -gravity.z`;
+- takes messages from the page on `window.webkit.messageHandlers.ff`: `{bg:"#rrggbb"}` colors the strips beside the notch, `{buzz:"got"|"pass"|"time"}` plays a haptic, and `{awake:true|false}` keeps the screen on during a round;
+- sets its audio session to playback. Whether that alone gives sound with the silent switch on has not been checked on a real phone. The page's own workaround still runs.
 
-A full native rewrite would take its cards from `decks.json` and its rules from this file.
+Inside the app the page hides its "Keep it on this phone" section and registers no service worker.
+
+The app is named Frenzy on the home screen. Bundle id `com.sedonatechsolutions.foreheadfrenzy`, iPhone only, iOS 16 or later, portrait and both landscapes, version 0.1.0.
+
+Build and install from the repository root. The team id is read from `ios/Config/Local.xcconfig`, which is not tracked (`README.md` shows its one line).
+
+    xcodebuild -project ios/ForeheadFrenzy.xcodeproj -scheme ForeheadFrenzy -configuration Release -destination 'generic/platform=iOS' -derivedDataPath ios/build -allowProvisioningUpdates build
+    xcrun devicectl list devices
+    xcrun devicectl device install app --device <device id> ios/build/Build/Products/Release-iphoneos/ForeheadFrenzy.app
+    xcrun devicectl device process launch --device <device id> com.sedonatechsolutions.foreheadfrenzy
+
+The phone must be unlocked for the install and the launch. The app carries its own copy of the game, so rebuild and reinstall it after `index.html` changes.
 
 An earlier copy of the game also exists as a private page in the owner's Claude account. It has swipe and tap only, because that viewer blocks motion sensors.
 
-## Next steps that were planned
+## Next steps
 
-1. Turn on hosting and open the game on the owner's phone.
-2. Play a real round and tune `TILT` from what happens. The two trigger thresholds are the likeliest to need it.
-3. Confirm the sounds play with the silent switch on.
-4. Then decide whether a store app is wanted. If so, settle the name and check it for conflicts, and decide pricing.
+1. Play a real round on the owner's phone, in the app and on the website, and tune `TILT` from what happens. The two trigger thresholds are the likeliest to need it.
+2. Confirm the sounds play with the silent switch on, in both.
+3. In the app, confirm the haptics and that the screen stays awake through a round.
+4. Then decide whether a store release is wanted. If so, settle the name and check it for conflicts, and decide pricing.

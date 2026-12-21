@@ -1,6 +1,7 @@
 import SwiftUI
 import WebKit
 import CoreMotion
+import AVFoundation
 
 final class GameBridge: ObservableObject {
     @Published var background: Color = Color(red: 0x0f/255, green: 0x24/255, blue: 0x1d/255)
@@ -9,6 +10,55 @@ final class GameBridge: ObservableObject {
     private let motion = CMMotionManager()
     private var demoTimer: Timer?
     private var demoStart = Date()
+    private var wantsAwake = false
+    private var interruptionObserver: NSObjectProtocol?
+
+    // Kept alive and warmed up, so the first tap of a round is not late.
+    private lazy var notifyTap = UINotificationFeedbackGenerator()
+    private lazy var rigidTap = UIImpactFeedbackGenerator(style: .rigid)
+    private lazy var heavyTap = UIImpactFeedbackGenerator(style: .heavy)
+
+    init() {
+        // A phone call or Siri pauses the audio session. Switch it back on when that ends.
+        interruptionObserver = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
+        ) { note in
+            let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            if raw == AVAudioSession.InterruptionType.ended.rawValue {
+                try? AVAudioSession.sharedInstance().setActive(true)
+            }
+        }
+    }
+
+    deinit {
+        if let interruptionObserver { NotificationCenter.default.removeObserver(interruptionObserver) }
+    }
+
+    // MARK: App in front / not in front
+    func becameActive() {
+        try? AVAudioSession.sharedInstance().setActive(true)
+        UIApplication.shared.isIdleTimerDisabled = wantsAwake
+        startMotion()
+    }
+
+    func leftForeground() {
+        stopMotion()
+        UIApplication.shared.isIdleTimerDisabled = false
+    }
+
+    // MARK: Screen awake
+    /// The page asks for this at the start of a round and gives it back at the end.
+    func setAwake(_ on: Bool) {
+        wantsAwake = on
+        UIApplication.shared.isIdleTimerDisabled = on
+        if on { prepareHaptics() }
+    }
+
+    /// The page was reloaded from scratch, so nothing it asked for still holds.
+    func pageRestarted() {
+        setAwake(false)
+        setBackground(hex: "#0f241d")
+    }
 
     // MARK: Background
     func setBackground(hex: String) {
@@ -22,19 +72,25 @@ final class GameBridge: ObservableObject {
     }
 
     // MARK: Haptics
+    private func prepareHaptics() {
+        notifyTap.prepare()
+        rigidTap.prepare()
+        heavyTap.prepare()
+    }
+
     func buzz(_ kind: String) {
         switch kind {
         case "got":
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            notifyTap.notificationOccurred(.success)
         case "pass":
-            let g = UIImpactFeedbackGenerator(style: .rigid)
-            g.impactOccurred()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.09) { g.impactOccurred() }
+            rigidTap.impactOccurred()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.09) { [weak self] in self?.rigidTap.impactOccurred() }
         case "time":
-            UINotificationFeedbackGenerator().notificationOccurred(.error)
-            UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
-        default: break
+            notifyTap.notificationOccurred(.error)
+            heavyTap.impactOccurred()
+        default: return
         }
+        if wantsAwake { prepareHaptics() }
     }
 
     // MARK: Motion

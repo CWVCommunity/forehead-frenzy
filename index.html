@@ -88,6 +88,96 @@ h2{margin:0 0 10px;font:700 13px/1 var(--body);letter-spacing:.14em;text-transfo
 .rlist .ok span{color:#58d99b}
 .rlist .no{color:var(--mist)}
 
+/* The game picker, and the Odd One Out setup and scores that show when it is picked. */
+.games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.game{display:flex;flex-direction:column;gap:6px;min-height:112px;padding:14px;border-radius:14px;text-align:left;background:var(--spruce-2);transition:transform .12s cubic-bezier(.23,1,.32,1)}
+.game b{font:800 clamp(22px,calc(10.4vw - 11px),30px)/.9 var(--display);text-transform:uppercase;text-wrap:balance}
+.game small{font-size:13px;line-height:1.25;color:var(--mist)}
+.game em{margin-top:auto;padding-top:4px;font:700 11px/1 var(--body);font-style:normal;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
+.game[aria-pressed="true"]{background:var(--cream);color:var(--spruce)}
+.game[aria-pressed="true"] small{color:#3f5448}
+.game[aria-pressed="true"] em{color:#7a4f00}
+.game:active{transform:scale(.98)}
+.seg.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:12px}
+.names input{width:100%;min-width:0;min-height:48px;padding:0 12px;border:0;border-radius:10px;background:var(--spruce-2);color:var(--cream);font:700 16px/1.2 var(--body)}
+.names input::placeholder{color:var(--mist);font-weight:500;opacity:1}
+.steps{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px;line-height:1.4;color:var(--mist)}
+.chip.lead{box-shadow:inset 0 0 0 2px var(--gold)}
+.verdict{margin:8px 0 0;font:800 clamp(64px,24vw,130px)/.8 var(--display);text-transform:uppercase;color:var(--gold)}
+.wordwas{margin:12px 0 0;font-weight:700}
+.wordwas b{color:var(--gold)}
+
+/* Odd One Out plays upright, on the deck's color, and is never turned.
+   --u is one hundredth of the screen's width, or of 62% of its height when that is smaller. */
+#odd{position:fixed;inset:0;z-index:10;overflow:hidden;background:var(--bg);color:var(--fg);--u:calc(min(100vw,62vh)/100);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+@supports(height:1dvh){#odd{--u:calc(min(100vw,62dvh)/100)}}
+.obar{position:absolute;left:0;right:0;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 18px 0;font:700 12px/1.2 var(--body);letter-spacing:.14em;text-transform:uppercase}
+#o-quit{min-height:44px;padding:0 14px;border-radius:99px;background:rgba(0,0,0,.24);font:700 13px/1 var(--body);letter-spacing:.08em;text-transform:uppercase}
+.ov{position:absolute;inset:0;display:none;flex-direction:column;gap:calc(var(--u)*4);padding:66px 18px max(18px,env(safe-area-inset-bottom));overflow-y:auto}
+.ov.on{display:flex}
+.okick{margin:0;font:700 max(13px,calc(var(--u)*4.2))/1.25 var(--body);letter-spacing:.14em;text-transform:uppercase;text-align:center;text-wrap:balance}
+#ok-kick{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.obox{flex:1 1 0;min-width:0;min-height:calc(var(--u)*22);display:grid;place-items:center;overflow:hidden}
+.obig{display:block;width:100%;font:800 40px/.92 var(--display);font-variant-numeric:tabular-nums;text-transform:uppercase;text-align:center;text-wrap:balance}
+.ohead{margin:0;font:800 max(34px,calc(var(--u)*11))/.92 var(--display);text-transform:uppercase;text-align:center;text-wrap:balance}
+.otext{margin:0;font-size:max(15px,calc(var(--u)*4.4));line-height:1.35;text-align:center;text-wrap:pretty}
+.obtn{flex:none;min-height:62px;padding:8px 18px;border-radius:14px;background:var(--fg);color:var(--bg);font:800 26px/1 var(--display);text-transform:uppercase;letter-spacing:.02em;transition:transform .12s cubic-bezier(.23,1,.32,1)}
+.obtn{min-width:0;overflow-wrap:anywhere}
+.obtn.soft{background:rgba(0,0,0,.22);color:inherit}
+.obtn.stick{position:sticky;bottom:0;box-shadow:0 0 0 8px var(--bg)}
+.obtn:disabled{opacity:.38}
+.obtn.stick:disabled{opacity:1;background:var(--bg);color:var(--fg);box-shadow:inset 0 0 0 2px var(--fg),0 0 0 8px var(--bg)}
+.obtn:active:not(:disabled),.onames button:active,#o-quit:active{transform:scale(.98)}
+.olink{flex:none;align-self:center;min-height:44px;padding:0 8px;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.onames{flex:1 1 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start}
+.onames button{min-height:54px;padding:6px 10px;border-radius:12px;background:rgba(0,0,0,.2);font:800 clamp(18px,5.6vw,24px)/1 var(--display);text-transform:uppercase;overflow-wrap:anywhere;transition:transform .12s cubic-bezier(.23,1,.32,1)}
+.onames button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+
+/* The card. From across the room it must look the same for every player: the same panel, one
+   line of small type at one size, and stripes that fill the plate on both sides of it, so
+   neither the shape nor the length of the words shows. It hides the instant the hold ends,
+   with no fade. */
+#o-peek{touch-action:none}
+.ocard{position:relative;flex:1 1 0;min-height:calc(var(--u)*30);border-radius:18px;background:rgba(0,0,0,.18);overflow:hidden}
+.ocard .back span{padding:9px 14px;border-radius:99px;background:var(--bg)}
+.ocard .back,.ocard .face{position:absolute;inset:0;display:grid}
+.ocard .back{place-items:center;background:repeating-linear-gradient(135deg,rgba(0,0,0,.16) 0 14px,transparent 14px 28px);font:700 max(13px,calc(var(--u)*4.2))/1.2 var(--body);letter-spacing:.14em;text-transform:uppercase}
+.ocard .face{align-content:center;gap:calc(var(--u)*5);padding:calc(var(--u)*3);visibility:hidden;opacity:0}
+.oplate{display:flex;align-items:center;gap:8px;min-width:0;height:max(64px,calc(var(--u)*21));padding:0 10px;border-radius:14px;overflow:hidden;background:var(--fg);color:var(--bg);font:800 30px/1 var(--display);text-transform:uppercase;white-space:nowrap}
+.oplate::before,.oplate::after{content:"";flex:1 1 0;min-width:6px;height:.7em;background:repeating-linear-gradient(135deg,currentColor 0 3px,transparent 3px 6px)}
+.ocard .face .otext{min-height:2.7em}
+.ocard.up .back{visibility:hidden}
+.ocard.up .face{visibility:visible;opacity:1;transition:opacity .12s ease-out}
+#o-hold{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:max(88px,calc(var(--u)*27));border-radius:18px;background:var(--fg);color:var(--bg);touch-action:none;transition:transform .14s cubic-bezier(.23,1,.32,1)}
+#o-hold b{font:800 max(28px,calc(var(--u)*8.6))/1 var(--display);text-transform:uppercase;letter-spacing:.02em}
+#o-hold small{font:700 13px/1.2 var(--body);letter-spacing:.08em;text-transform:uppercase}
+#o-hold.down{transform:scale(.97)}
+#os-list li div{min-width:0;overflow-wrap:anywhere}
+#os-board .chip,#o-board .chip{max-width:100%;overflow-wrap:anywhere}
+@media(orientation:portrait) and (max-height:700px){
+  .opick{gap:10px}
+  .opick .okick{display:none}
+  .opick .ohead{font-size:clamp(24px,8.4vw,34px)}
+  .opick .onames{gap:6px}
+  .opick .onames button{min-height:46px;padding:4px 8px}
+}
+@media(orientation:landscape) and (max-height:520px){
+  .ov{gap:10px;padding-top:56px}
+  .opick.on{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:8px 14px}
+  .opick .okick{display:none}
+  .opick .ohead{grid-column:1/-1;font-size:26px}
+  .opick .onames{grid-column:1;grid-row:2/4;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
+  .opick .onames button{min-height:46px;padding:4px 8px;font-size:18px}
+  .opick .otext{grid-column:2;grid-row:2;font-size:14px;align-self:center}
+  .opick .obtn{grid-column:2;grid-row:3;min-height:52px;font-size:20px}
+  #o-peek.on{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;column-gap:14px}
+  #o-peek .okick{grid-column:1/-1}
+  #o-peek .ocard{grid-column:1;grid-row:2/4;min-height:0}
+  #o-peek #o-hold{grid-column:2;grid-row:2;min-height:0}
+  #o-peek #o-next{grid-column:2;grid-row:3}
+}
+
 /* The stage. --u is one hundredth of the stage's short side, set from script. */
 #stage{position:fixed;inset:0;z-index:10;overflow:hidden;background:var(--bg);color:var(--fg);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 #inner{position:absolute;left:50%;top:50%;width:var(--sw,100%);height:var(--sh,100%);transform:translate(-50%,-50%) rotate(var(--rot,0deg))}
@@ -151,18 +241,48 @@ h2{margin:0 0 10px;font:700 13px/1 var(--body);letter-spacing:.14em;text-transfo
 
 <main class="page" id="home">
   <header>
-    <p class="kicker">A forehead guessing game for the whole family</p>
-    <h1>Forehead <span>Frenzy</span></h1>
+    <p class="kicker" id="g-kicker">A forehead guessing game for the whole family</p>
+    <h1 id="g-title">Forehead <span>Frenzy</span></h1>
     <div class="stripe" aria-hidden="true"></div>
-    <p class="lede">Hold the phone to your forehead with the screen facing out. Your team shouts clues. Tilt down when you get one, tilt up to pass, and beat the clock.</p>
+    <p class="lede" id="g-lede">Hold the phone to your forehead with the screen facing out. Your team shouts clues. Tilt down when you get one, tilt up to pass, and beat the clock.</p>
   </header>
+
+  <section aria-labelledby="h-game">
+    <h2 id="h-game">Pick a game</h2>
+    <div class="games" id="games"></div>
+  </section>
+
+  <section data-game="odd" aria-labelledby="h-players" hidden>
+    <h2 id="h-players">Players</h2>
+    <div class="seg four" id="o-count" role="group" aria-labelledby="h-players"></div>
+    <p class="note" id="o-countnote"></p>
+    <div class="names" id="o-names"></div>
+    <p class="note">Names are optional. List everyone in the order you sit, so the phone goes around the circle.</p>
+  </section>
 
   <section aria-labelledby="h-deck">
     <h2 id="h-deck">Pick a deck</h2>
     <div class="decks" id="decks"></div>
   </section>
 
-  <section class="opts">
+  <section class="opts" data-game="odd" hidden>
+    <div>
+      <h2 id="h-timer">Talk timer</h2>
+      <div class="seg" id="o-timer" role="group" aria-labelledby="h-timer"></div>
+      <p class="note" id="o-timernote"></p>
+    </div>
+    <div>
+      <h2 id="h-how">How it plays</h2>
+      <ol class="steps">
+        <li>Pass the phone around. Each player presses and holds to see a card, then lets go to hide it.</li>
+        <li>Everyone gets the same secret word except one player, the odd one out, who only learns the deck.</li>
+        <li>Go around the circle giving one clue word each. Then vote on who was bluffing.</li>
+        <li>Catch the odd one out and everyone else scores 1. If the group picks wrong, the odd one out scores 2. A caught odd one out can still steal 1 by naming the word.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="opts" data-game="frenzy">
     <div>
       <h2 id="h-secs">Round length</h2>
       <div class="seg" id="secs" role="group" aria-labelledby="h-secs"></div>
@@ -190,9 +310,14 @@ h2{margin:0 0 10px;font:700 13px/1 var(--body);letter-spacing:.14em;text-transfo
     <p class="note" id="offline"></p>
   </section>
 
-  <section id="boardwrap" aria-labelledby="h-board">
+  <section id="boardwrap" data-game="frenzy" aria-labelledby="h-board">
     <h2 id="h-board">Scores</h2>
     <div class="board" id="board"></div>
+  </section>
+
+  <section data-game="odd" aria-labelledby="h-oboard" hidden>
+    <h2 id="h-oboard">Scores</h2>
+    <div class="board" id="o-board"></div>
   </section>
 
   <div class="startbar">
@@ -218,6 +343,93 @@ h2{margin:0 0 10px;font:700 13px/1 var(--body);letter-spacing:.14em;text-transfo
     <button class="ghost" id="change" type="button">Change deck</button>
   </div>
 </main>
+
+<main class="page" id="oddresults" hidden>
+  <header>
+    <p class="kicker" id="os-kicker"></p>
+    <p class="verdict" id="os-verdict"></p>
+    <p class="lede" id="os-line"></p>
+    <p class="wordwas">The word was <b id="os-word"></b>.</p>
+  </header>
+  <section aria-labelledby="h-oround">
+    <h2 id="h-oround">This round</h2>
+    <ul class="rlist" id="os-list"></ul>
+  </section>
+  <section aria-labelledby="h-oscores">
+    <h2 id="h-oscores">Scores</h2>
+    <div class="board" id="os-board"></div>
+  </section>
+  <div class="startbar">
+    <button class="go" id="os-again" type="button">Play again</button>
+    <button class="ghost" id="os-change" type="button">Change setup</button>
+  </div>
+</main>
+
+<div id="odd" hidden>
+  <div class="obar"><span id="o-step"></span><button id="o-quit" type="button">Quit</button></div>
+
+  <div class="ov" id="o-pass">
+    <p class="okick">Pass the phone to</p>
+    <div class="obox"><span class="obig" id="op-name"></span></div>
+    <p class="otext">Everyone else, eyes off the screen.</p>
+    <button class="obtn" id="op-go" type="button"></button>
+  </div>
+
+  <div class="ov" id="o-peek">
+    <p class="okick" id="ok-kick"></p>
+    <div class="ocard" id="o-card">
+      <div class="back" aria-hidden="true"><span>Keep it to yourself</span></div>
+      <div class="face">
+        <p class="okick" id="of-kick"></p>
+        <div class="oplate" id="of-plate"><span id="of-big"></span></div>
+        <p class="otext" id="of-text"></p>
+      </div>
+    </div>
+    <button id="o-hold" type="button"><b id="o-holdtext">Press and hold</b><small id="o-holdsub">to see your card</small></button>
+    <button class="obtn" id="o-next" type="button" disabled></button>
+  </div>
+
+  <div class="ov" id="o-clues">
+    <p class="okick">Everyone has a card</p>
+    <div class="obox"><span class="obig" id="oc-name"></span></div>
+    <p class="otext" id="oc-text"></p>
+    <button class="obtn" id="oc-go" type="button"></button>
+    <button class="olink" id="oc-again" type="button">Forgot your card? Peek again</button>
+  </div>
+
+  <div class="ov opick" id="o-who">
+    <p class="okick">Peek again</p>
+    <h3 class="ohead">Whose card?</h3>
+    <p class="otext">Only that player looks. Everyone else, eyes off the screen.</p>
+    <div class="onames" id="ow-names"></div>
+    <button class="obtn soft" id="ow-back" type="button">Back to the clues</button>
+  </div>
+
+  <div class="ov" id="o-talk">
+    <p class="okick">Talk it over</p>
+    <div class="obox"><span class="obig" id="ot-clock"></span></div>
+    <p class="otext" id="ot-text"></p>
+    <button class="obtn" id="ot-go" type="button">Vote now</button>
+  </div>
+
+  <div class="ov opick" id="o-vote">
+    <p class="okick">The vote</p>
+    <h3 class="ohead">Who is the odd one out?</h3>
+    <p class="otext" id="ov-text"></p>
+    <div class="onames" id="ov-names"></div>
+    <button class="obtn stick" id="ov-lock" type="button" disabled>Lock it in</button>
+  </div>
+
+  <div class="ov" id="o-reveal">
+    <p class="okick" id="or-kick"></p>
+    <div class="obox"><span class="obig" id="or-big"></span></div>
+    <p class="otext" id="or-text" aria-live="polite"></p>
+    <button class="obtn" id="or-show" type="button" hidden>Show the word</button>
+    <button class="obtn" id="or-yes" type="button" hidden></button>
+    <button class="obtn soft" id="or-no" type="button" hidden></button>
+    <button class="obtn" id="or-next" type="button" hidden>See the scores</button>
+  </div>
+</div>
 
 <div id="stage" data-ctrl="swipe" hidden>
   <div id="inner">
@@ -313,10 +525,27 @@ const $ = id => document.getElementById(id);
    haptics, keeps the screen awake, and paints the strips beside the notch to match the screen. */
 const NATIVE = window.FF_NATIVE === true;
 const tell = m => { try{ if(NATIVE) window.webkit.messageHandlers.ff.postMessage(m); }catch(e){} };
+/* The app is one screen, so it never zooms. The website leaves pinch zoom to the browser. */
+if(NATIVE) document.querySelector('meta[name="viewport"]').content = "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no";
 const paint = c => tell({bg:c});
 const SAVE_NAME = "forehead-frenzy-v1";
 const SECS = [60, 90, 120];
-let S = {deck:"christmas", secs:60, teams:2, ctrl:"tilt", scores:[0,0,0,0], turn:0, seen:{}};
+/* The games on the home screen. A home section marked data-game shows for that game only. */
+const GAMES = [
+  {id:"frenzy", name:"Forehead Frenzy", who:"2 or more players", tag:"Phone on your forehead. Guess the card from your team's clues.",
+   kicker:"A forehead guessing game for the whole family", title:["Forehead", "Frenzy"],
+   lede:"Hold the phone to your forehead with the screen facing out. Your team shouts clues. Tilt down when you get one, tilt up to pass, and beat the clock."},
+  {id:"odd", name:"Odd One Out", who:"3 to 10 players", tag:"Everyone knows the secret word but one. Find who is bluffing.",
+   kicker:"A bluffing game for the whole family", title:["Odd", "One Out"],
+   lede:"Everyone sees the same secret word except one player. Take turns giving one-word clues, then vote on who is bluffing."}
+];
+/* Odd One Out. skip: decks that make poor secret words (acting prompts and tunes to hum).
+   hold: how long a press lasts before the card shows, the same for every player.
+   look: how long the card must have been up before the phone can be passed on. */
+const ODD = {min:3, max:10, nameLen:12, timers:[0, 60, 120], hold:200, look:250, skip:["act", "hum"],
+  card:"Odd One Out", bg:{arizona:"#b84d24"}, tags:{animals:"Easy for kids"}, pts:{caught:1, stole:1, fooled:2}};
+let S = {deck:"christmas", secs:60, teams:2, ctrl:"tilt", scores:[0,0,0,0], turn:0, seen:{}, game:"frenzy",
+  odd:{n:4, names:Array(ODD.max).fill(""), scores:Array(ODD.max).fill(0), deck:"christmas", talk:0, start:-1, rounds:0, seen:{}}};
 let R = null, ac = null, master = null, hush = null, wl = null, booted = false, resetArmed = 0, endArmed = 0;
 const touches = new Map();
 
@@ -326,6 +555,7 @@ const on = id => $(id).classList.contains("on");
 
 /* ---------- saved state ---------- */
 function save(){ try{ localStorage.setItem(SAVE_NAME, JSON.stringify(S)); }catch(e){} }
+const whole = x => Number.isInteger(x) && x > 0 ? x : 0;
 function load(d){
   let saved = {};
   try{ saved = JSON.parse(localStorage.getItem(SAVE_NAME) || "{}") || {}; }catch(e){}
@@ -334,10 +564,25 @@ function load(d){
   if(SECS.includes(src.secs)) S.secs = src.secs;
   if([1,2,3,4].includes(src.teams)) S.teams = src.teams;
   if(["tilt", "swipe", "tap"].includes(src.ctrl)) S.ctrl = src.ctrl;
-  if(Array.isArray(src.scores)) S.scores = [0,1,2,3].map(i => Math.max(0, src.scores[i] | 0));
+  if(Array.isArray(src.scores)) S.scores = [0,1,2,3].map(i => whole(src.scores[i]));
   if(Number.isInteger(src.turn) && src.turn >= 0 && src.turn < S.teams) S.turn = src.turn;
   if(src.seen && typeof src.seen === "object"){
     for(const x of DECKS) if(Array.isArray(src.seen[x.id])) S.seen[x.id] = src.seen[x.id].filter(Number.isInteger);
+  }
+  /* Added with the second game. A save from before it has neither field and keeps the defaults. */
+  if(GAMES.some(g => g.id === src.game)) S.game = src.game;
+  const o = src.odd;
+  if(o && typeof o === "object"){
+    if(Number.isInteger(o.n) && o.n >= ODD.min && o.n <= ODD.max) S.odd.n = o.n;
+    if(Array.isArray(o.names)) S.odd.names = S.odd.names.map((_, i) => typeof o.names[i] === "string" ? o.names[i].slice(0, ODD.nameLen) : "");
+    if(Array.isArray(o.scores)) S.odd.scores = S.odd.scores.map((_, i) => whole(o.scores[i]));
+    if(oddDecks().some(x => x.id === o.deck)) S.odd.deck = o.deck;
+    if(ODD.timers.includes(o.talk)) S.odd.talk = o.talk;
+    if(Number.isInteger(o.start) && o.start >= -1 && o.start < ODD.max) S.odd.start = o.start;
+    if(Number.isInteger(o.rounds) && o.rounds >= 0) S.odd.rounds = o.rounds;
+    if(o.seen && typeof o.seen === "object"){
+      for(const x of DECKS) if(Array.isArray(o.seen[x.id])) S.odd.seen[x.id] = o.seen[x.id].filter(i => Number.isInteger(i) && i >= 0 && i < x.cards.length);
+    }
   }
 }
 
@@ -466,13 +711,16 @@ function exitFull(){
   try{ if(document.fullscreenElement){ const p = document.exitFullscreen(); if(p && p.catch) p.catch(() => {}); } }catch(e){}
 }
 function show(name){
-  if(name !== "stage"){ exitFull(); unwake(); quiet(); }
+  const live = name === "stage" || name === "odd";
+  if(!live){ exitFull(); unwake(); quiet(); }
   $("home").hidden = name !== "home";
   $("results").hidden = name !== "results";
   $("stage").hidden = name !== "stage";
-  document.body.style.overflow = name === "stage" ? "hidden" : "";
-  paint(name === "stage" ? deck().bg : "#0f241d");
-  if(name !== "stage") window.scrollTo(0, 0);
+  $("odd").hidden = name !== "odd";
+  $("oddresults").hidden = name !== "oddresults";
+  document.body.style.overflow = live ? "hidden" : "";
+  paint(name === "stage" ? deck().bg : name === "odd" ? oddBg(oddDeck()) : "#0f241d");
+  if(!live) window.scrollTo(0, 0);
 }
 function view(id){
   for(const v of document.querySelectorAll(".view")) v.classList.toggle("on", v.id === id);
@@ -524,20 +772,46 @@ function board(host){
     c.append(n, p); host.appendChild(c);
   }
 }
-function renderHome(){
+function deckTiles(list, current, noun, tagOf, pick){
   const host = $("decks"); host.textContent = "";
-  for(const d of DECKS){
+  for(const d of list){
     const b = document.createElement("button");
     b.type = "button"; b.className = "deck";
     b.style.setProperty("--bg", d.bg); b.style.setProperty("--fg", d.fg);
-    b.setAttribute("aria-pressed", String(d.id === S.deck));
-    const c = document.createElement("em"); c.textContent = d.cards.length + " cards";
+    b.setAttribute("aria-pressed", String(d.id === current));
+    const c = document.createElement("em"); c.textContent = d.cards.length + " " + noun;
     const n = document.createElement("b"); n.textContent = d.name;
-    const t = document.createElement("small"); t.textContent = d.tag;
+    const t = document.createElement("small"); t.textContent = tagOf(d);
     b.append(c, n, t);
-    b.addEventListener("click", () => { S.deck = d.id; save(); renderHome(); });
+    b.addEventListener("click", () => pick(d.id));
     host.appendChild(b);
   }
+}
+/* The top of the home screen: the picked game's title, the game tiles, and that game's sections. */
+function renderGames(){
+  const g = GAMES.find(x => x.id === S.game) || GAMES[0];
+  $("g-kicker").textContent = g.kicker;
+  const h = $("g-title"), second = document.createElement("span");
+  h.textContent = g.title[0] + " "; second.textContent = g.title[1]; h.appendChild(second);
+  $("g-lede").textContent = g.lede;
+  const host = $("games"); host.textContent = "";
+  for(const x of GAMES){
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "game";
+    b.setAttribute("aria-pressed", String(x.id === g.id));
+    const n = document.createElement("b"); n.textContent = x.name;
+    const t = document.createElement("small"); t.textContent = x.tag;
+    const w = document.createElement("em"); w.textContent = x.who;
+    b.append(n, t, w);
+    b.addEventListener("click", () => { if(S.game !== x.id){ S.game = x.id; save(); renderHome(); } });
+    host.appendChild(b);
+  }
+  for(const el of document.querySelectorAll("#home [data-game]")) el.hidden = el.dataset.game !== g.id;
+  return g.id;
+}
+function renderHome(){
+  if(renderGames() === "odd") return renderOddHome();
+  deckTiles(DECKS, S.deck, "cards", d => d.tag, id => { S.deck = id; save(); renderHome(); });
   seg($("secs"), SECS, v => v + " sec", S.secs, v => { S.secs = v; save(); renderHome(); });
   seg($("teams"), [1,2,3,4], v => v === 1 ? "Solo" : String(v), S.teams, v => {
     S.teams = v; if(S.turn >= v) S.turn = 0; save(); renderHome();
@@ -696,8 +970,375 @@ function showResults(){
   show("results");
 }
 
+/* ---------- Odd One Out ---------- */
+/* One phone, held upright and passed around. Everyone sees the same word except one player.
+   The round lives in O, in memory only. It is never saved, and nothing sent to the app
+   depends on who the odd one out is. A reload drops the round and opens the home screen. */
+let O = null, oddResetArmed = 0, quitArmed = 0;
+/* A tap is ignored for a moment after the screen changes, so the second half of a double tap
+   never presses the button that has just appeared under the finger. */
+const SETTLE = 450;
+let freshAt = -SETTLE;
+const fresh = () => { freshAt = performance.now(); };
+const tooSoon = () => performance.now() - freshAt < SETTLE;
+for(const id of ["odd", "oddresults"]) $(id).addEventListener("click", e => { if(tooSoon()){ e.stopPropagation(); e.preventDefault(); } }, true);
+/* The same double tap would also make an iPhone zoom the page and push the Quit button out of reach. */
+addEventListener("touchstart", e => { if(tooSoon() && e.cancelable) e.preventDefault(); }, {passive:false, capture:true});
+const peek = {id:null, timer:0, shown:false, since:0, total:0, who:-1, again:false};
+const oddDecks = () => DECKS.filter(d => !ODD.skip.includes(d.id));
+const oddBg = d => ODD.bg[d.id] || d.bg;
+const oddDeck = () => oddDecks().find(d => d.id === S.odd.deck) || oddDecks()[0];
+const seat = i => (S.odd.names[i] || "").trim() || "Player " + (i + 1);
+/* Two players with the same name are told apart: Mia, Mia 2. */
+function who(i){
+  const name = seat(i);
+  let same = 1;
+  for(let j = 0; j < i; j++) if(seat(j).toLowerCase() === name.toLowerCase()) same++;
+  return same > 1 ? name + " " + same : name;
+}
+/* For big type: keeps "Player" and its number on one line. */
+const whoBig = i => who(i).replace(/ (\d+)$/, "\u00a0$1");
+const points = n => n + (n === 1 ? " point" : " points");
+const clockText = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+/* A whole number from 0 to n - 1, each as likely as the next. */
+function rand(n){
+  try{
+    const a = new Uint32Array(1), lim = Math.floor(4294967296 / n) * n;
+    do crypto.getRandomValues(a); while(a[0] >= lim);
+    return a[0] % n;
+  }catch(e){ return Math.floor(Math.random() * n); }
+}
+
+/* Setup, on the home screen. */
+function oddBoard(host, sorted){
+  const o = S.odd, order = Array.from({length:o.n}, (_, i) => i), top = Math.max(...order.map(i => o.scores[i]));
+  if(sorted) order.sort((a, b) => o.scores[b] - o.scores[a] || a - b);
+  host.textContent = "";
+  for(const i of order){
+    const c = document.createElement("div");
+    c.className = "chip" + (top > 0 && o.scores[i] === top ? " lead" : "");
+    const n = document.createElement("span"); n.textContent = who(i);
+    const p = document.createElement("i"); p.textContent = o.scores[i];
+    c.append(n, p); host.appendChild(c);
+  }
+}
+function oddHomeBoard(){
+  const o = S.odd, host = $("o-board");
+  oddBoard(host, false);
+  const r = document.createElement("button");
+  r.type = "button"; r.className = "link"; r.id = "o-reset";
+  r.textContent = oddResetArmed ? "Tap again to clear scores" : "Reset scores";
+  r.addEventListener("click", () => {
+    if(oddResetArmed){ clearTimeout(oddResetArmed); oddResetArmed = 0; o.scores.fill(0); o.rounds = 0; save(); oddHomeBoard(); return; }
+    r.textContent = "Tap again to clear scores";
+    oddResetArmed = setTimeout(() => { oddResetArmed = 0; const b = $("o-reset"); if(b) b.textContent = "Reset scores"; }, 3000);
+  });
+  host.appendChild(r);
+}
+function renderOddHome(){
+  const o = S.odd;
+  seg($("o-count"), Array.from({length:ODD.max - ODD.min + 1}, (_, i) => ODD.min + i), String, o.n, v => { o.n = v; save(); renderHome(); });
+  $("o-countnote").textContent = o.n === 3 ? "Three can play, but the game is thin: each player has only two suspects. It plays best with 4 to 8."
+    : o.n <= 8 ? "A good size. It plays best with 4 to 8."
+    : "A big circle. Keep the clues quick so the round does not drag.";
+  const names = $("o-names"); names.textContent = "";
+  for(let i = 0; i < o.n; i++){
+    const f = document.createElement("input");
+    f.type = "text"; f.value = o.names[i]; f.placeholder = "Player " + (i + 1); f.maxLength = ODD.nameLen;
+    f.autocomplete = "off"; f.spellcheck = false;
+    f.setAttribute("autocapitalize", "words"); f.setAttribute("autocorrect", "off"); f.setAttribute("enterkeyhint", "done");
+    f.setAttribute("aria-label", "Name of player " + (i + 1));
+    /* The list is not redrawn while someone types, or the keyboard would close. */
+    f.addEventListener("input", () => { o.names[i] = f.value.slice(0, ODD.nameLen); save(); oddHomeBoard(); });
+    f.addEventListener("keydown", e => { if(e.key === "Enter") f.blur(); });
+    names.appendChild(f);
+  }
+  deckTiles(oddDecks(), oddDeck().id, "words", d => ODD.tags[d.id] || d.tag, id => { o.deck = id; save(); renderHome(); });
+  seg($("o-timer"), ODD.timers, v => v ? v / 60 + " min" : "Off", o.talk, v => { o.talk = v; save(); renderHome(); });
+  $("o-timernote").textContent = o.talk
+    ? "After the clues, the group gets " + (o.talk === 60 ? "one minute" : "two minutes") + " to talk before the vote."
+    : "No clock. The group votes when it is ready.";
+  oddHomeBoard();
+  $("start").textContent = "Deal the cards";
+}
+
+/* The round's screens. Big type is fitted to its box, the way the forehead card is. */
+function fitIn(el){
+  const box = el.parentElement, cap = Math.min(window.innerWidth, window.innerHeight * 0.62) * 0.34;
+  let lo = 14, hi = Math.max(16, Math.min(cap, box.clientHeight));
+  for(let i = 0; i < 9; i++){
+    const mid = (lo + hi) / 2;
+    el.style.fontSize = mid + "px";
+    if(el.scrollWidth > box.clientWidth + 1 || el.offsetHeight > box.clientHeight) hi = mid; else lo = mid;
+  }
+  el.style.fontSize = Math.floor(lo) + "px";
+}
+/* One type size for the whole round: the largest at which both the word and "Odd One Out" fit. */
+function fitCard(){
+  const plate = $("of-plate"), el = $("of-big"), shown = el.textContent;
+  const cap = Math.max(26, Math.min(34, Math.min(window.innerWidth, window.innerHeight * 0.62) * 0.08));
+  plate.style.fontSize = cap + "px";
+  let wide = 1;
+  for(const t of [O.deck.cards[O.word], ODD.card]){ el.textContent = t; wide = Math.max(wide, el.offsetWidth); }
+  el.textContent = shown;
+  plate.style.fontSize = Math.floor(Math.min(cap, cap * (plate.clientWidth - 50) / wide) * 2) / 2 + "px";
+}
+function refitOdd(){
+  if($("odd").hidden) return;
+  if(peek.shown && O) fitCard();
+  for(const el of document.querySelectorAll(".ov.on .obig")) if(el.textContent) fitIn(el);
+}
+function oview(id){
+  for(const v of document.querySelectorAll(".ov")) v.classList.toggle("on", v.id === id);
+  $(id).scrollTop = 0;
+  clearTimeout(quitArmed); quitArmed = 0; $("o-quit").textContent = "Quit";
+  fresh();
+  refitOdd();
+}
+function nameGrid(host, pick){
+  host.textContent = "";
+  for(let i = 0; i < O.n; i++){
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = who(i); b.setAttribute("aria-pressed", "false");
+    b.addEventListener("click", () => {
+      for(const x of host.children) x.setAttribute("aria-pressed", String(x === b));
+      pick(i);
+    });
+    host.appendChild(b);
+  }
+}
+
+/* Deal: one word the deck has not used yet, and one player picked with no memory of earlier
+   rounds, so being it last round changes nothing about this one. */
+function oddStart(){
+  const d = oddDeck(), n = S.odd.n, el = $("odd"), seen = new Set(S.odd.seen[d.id] || []);
+  let pool = d.cards.map((_, i) => i).filter(i => !seen.has(i));
+  if(!pool.length){ S.odd.seen[d.id] = []; pool = d.cards.map((_, i) => i); }
+  const word = pool[rand(pool.length)];
+  (S.odd.seen[d.id] = S.odd.seen[d.id] || []).push(word);
+  /* A random player starts the first round's clues. After that the start moves one seat a round.
+     Who starts never depends on who the odd one out is. */
+  const starter = S.odd.start < 0 ? rand(n) : S.odd.start % n;
+  S.odd.start = (starter + 1) % n;
+  save();
+  O = {deck:d, word, odd:rand(n), n, at:0, starter, pick:-1, t:0, raf:0, endAt:0, last:-1};
+  el.style.setProperty("--bg", oddBg(d)); el.style.setProperty("--fg", d.fg);
+  show("odd"); initAudio(); wake(); sfx("go");
+  oddPass();
+}
+function oddPass(){
+  $("o-step").textContent = "Card " + (O.at + 1) + " of " + O.n;
+  $("op-name").textContent = whoBig(O.at);
+  $("op-go").textContent = "I'm " + who(O.at);
+  oview("o-pass");
+}
+function oddPeek(i, again){
+  peekHide();
+  peek.who = i; peek.again = again; peek.total = 0;
+  $("o-step").textContent = again ? "Peek again" : "Card " + (O.at + 1) + " of " + O.n;
+  $("ok-kick").textContent = who(i) + "'s card";
+  $("o-next").disabled = !again;
+  $("o-next").textContent = again ? "Back to the clues" : O.at + 1 < O.n ? "Pass it on" : "Start the clues";
+  oview("o-peek");
+}
+/* The card is written when it shows and wiped when it hides, so the word is on the page
+   only while a finger is down. Both kinds of card are built the same way. */
+function peekShow(){
+  peek.timer = 0;
+  if(!O || !on("o-peek")) return;
+  const odd = peek.who === O.odd;
+  $("of-kick").textContent = O.deck.name;
+  $("of-big").textContent = odd ? ODD.card : O.deck.cards[O.word];
+  $("of-text").textContent = odd ? "That's you. You get no word, so bluff a clue and blend in." : "This is the secret word. Hint at it, but don't give it away.";
+  fitCard();
+  $("o-card").classList.add("up");
+  $("o-holdtext").textContent = "Let go to hide"; $("o-holdsub").textContent = "for your eyes only";
+  peek.shown = true; peek.since = performance.now();
+  buzz(30);
+}
+function peekHide(){
+  clearTimeout(peek.timer); peek.timer = 0; peek.id = null;
+  $("o-hold").classList.remove("down");
+  if(!peek.shown) return;
+  peek.shown = false; peek.total += performance.now() - peek.since;
+  $("o-card").classList.remove("up");
+  $("of-kick").textContent = ""; $("of-big").textContent = ""; $("of-text").textContent = "";
+  $("o-holdtext").textContent = "Press and hold"; $("o-holdsub").textContent = "to see your card";
+  if(peek.total >= ODD.look) $("o-next").disabled = false;
+}
+function holdStart(id){
+  if(peek.id !== null || !O || !on("o-peek") || performance.now() - freshAt < 350) return false;
+  peek.id = id;
+  $("o-hold").classList.add("down");
+  peek.timer = setTimeout(peekShow, ODD.hold);
+  return true;
+}
+function oddClues(){
+  $("o-step").textContent = O.deck.name;
+  $("oc-name").textContent = whoBig(O.starter) + " starts";
+  $("oc-text").textContent = "Go around the circle, one clue word each. " + (O.n <= 4 ? "With a small group, go around twice." : "Once around is plenty.") + " Hint at the word without giving it away.";
+  $("oc-go").textContent = S.odd.talk ? "Start the clock" : "Time to vote";
+  oview("o-clues");
+}
+function oddTalk(){
+  O.endAt = Date.now() + S.odd.talk * 1000; O.last = -1;
+  $("ot-text").textContent = "Who sounded unsure? Whose clue was too vague?";
+  oview("o-talk"); oddTick();
+}
+function oddTick(){
+  if(!O || !on("o-talk")) return;
+  const left = Math.max(0, O.endAt - Date.now()), s = Math.ceil(left / 1000);
+  if(s !== O.last){
+    O.last = s;
+    $("ot-clock").textContent = s > 0 ? clockText(s) : "Time!";
+    fitIn($("ot-clock"));
+    if(s <= 5 && s > 0) sfx("tick");
+  }
+  if(left <= 0){
+    $("ot-text").textContent = "Time is up. On to the vote.";
+    sfx("time"); buzz([120, 60, 120, 60, 300]);
+    return;
+  }
+  O.raf = requestAnimationFrame(oddTick);
+}
+/* One vote for the whole room, out loud, recorded with one tap. */
+function oddVote(){
+  cancelAnimationFrame(O.raf);
+  O.pick = -1;
+  $("o-step").textContent = O.deck.name;
+  $("ov-text").textContent = "On three, everyone point. Tap whoever gets the most fingers. If it is a tie, " + who(O.starter) + " decides.";
+  $("ov-lock").disabled = true; $("ov-lock").textContent = "Lock it in";
+  nameGrid($("ov-names"), i => { O.pick = i; $("ov-lock").disabled = false; $("ov-lock").textContent = "Lock in " + who(i); });
+  oview("o-vote");
+}
+function oddReveal(){
+  if(!O || O.pick < 0) return;
+  const caught = O.pick === O.odd, name = who(O.odd), hue = caught ? "#157a4c" : "#d23341";
+  for(const id of ["or-show", "or-yes", "or-no", "or-next"]) $(id).hidden = true;
+  $("or-kick").textContent = "The group picked";
+  $("or-big").textContent = whoBig(O.pick);
+  $("or-text").textContent = "Was that the odd one out?";
+  oview("o-reveal"); sfx("count");
+  O.t = setTimeout(() => {
+    if(!O) return;
+    const el = $("odd");
+    el.style.setProperty("--bg", hue); el.style.setProperty("--fg", "#ffffff"); paint(hue);
+    $("or-kick").textContent = caught ? name + " was the odd one out" : "It was " + name;
+    $("or-big").textContent = caught ? "Caught!" : "Fooled!";
+    $("or-text").textContent = caught
+      ? name + ", you get one chance to steal the round. Say the secret word out loud. Then someone else taps the button."
+      : name + " was the odd one out and got away with it. The word was " + O.deck.cards[O.word] + ".";
+    $(caught ? "or-show" : "or-next").hidden = false;
+    fresh();
+    sfx(caught ? "got" : "pass"); buzz(caught ? 40 : [30, 40, 30]);
+    refitOdd();
+  }, 1400);
+}
+/* The guess is said out loud, and the room rules on it once the word is on the screen. */
+function oddShowWord(){
+  if(!O) return;
+  const name = who(O.odd);
+  $("or-show").hidden = true;
+  $("or-kick").textContent = "The secret word was";
+  $("or-big").textContent = O.deck.cards[O.word];
+  $("or-text").textContent = "Did " + name + " say it? Close counts if the group agrees.";
+  $("or-yes").textContent = name + " got it"; $("or-no").textContent = name + " missed";
+  $("or-yes").hidden = false; $("or-no").hidden = false;
+  fresh();
+  refitOdd();
+}
+/* caught: everyone else scores. stole: caught, but named the word. fooled: the group picked wrong. */
+function oddFinish(outcome){
+  if(!O) return;
+  clearTimeout(O.t);
+  const o = S.odd, name = who(O.odd), pts = ODD.pts[outcome], gain = Array(O.n).fill(0);
+  if(outcome === "caught") gain.forEach((_, i) => { if(i !== O.odd) gain[i] = pts; });
+  else gain[O.odd] = pts;
+  gain.forEach((g, i) => { o.scores[i] += g; });
+  o.rounds++;
+  save();
+  $("os-kicker").textContent = O.deck.name + " · Round " + o.rounds;
+  $("os-verdict").textContent = outcome === "caught" ? "Caught!" : outcome === "stole" ? "Stolen!" : "Fooled!";
+  $("os-line").textContent = outcome === "caught" ? "The group caught " + name + ", and " + name + " could not name the word. Everyone else scores " + points(pts) + "."
+    : outcome === "stole" ? "The group caught " + name + ", but " + name + " named the word and stole the round for " + points(pts) + "."
+    : name + " fooled the group, who picked " + who(O.pick) + ". " + name + " scores " + points(pts) + ".";
+  $("os-word").textContent = O.deck.cards[O.word];
+  const ul = $("os-list"); ul.textContent = "";
+  for(let i = 0; i < O.n; i++){
+    const li = document.createElement("li"); li.className = gain[i] ? "ok" : "no";
+    const w = document.createElement("div"); w.textContent = who(i);
+    const t = document.createElement("span");
+    t.textContent = (i === O.odd ? "Odd one out" : "") + (i === O.odd && gain[i] ? " · " : "") + (gain[i] ? "+" + gain[i] : "");
+    li.append(w, t); ul.appendChild(li);
+  }
+  oddBoard($("os-board"), true);
+  O = null;
+  show("oddresults"); fresh();
+}
+function oddQuit(){
+  peekHide();
+  if(O){ clearTimeout(O.t); cancelAnimationFrame(O.raf); }
+  clearTimeout(quitArmed); quitArmed = 0;
+  O = null;
+  renderHome(); show("home"); fresh();
+}
+
+$("op-go").addEventListener("click", () => { if(O) oddPeek(O.at, false); });
+$("o-next").addEventListener("click", () => {
+  peekHide();
+  if(!O) return;
+  if(peek.again) return oddClues();
+  O.at++;
+  if(O.at < O.n) oddPass(); else oddClues();
+});
+$("oc-go").addEventListener("click", () => { if(O) (S.odd.talk ? oddTalk : oddVote)(); });
+$("oc-again").addEventListener("click", () => {
+  if(!O) return;
+  nameGrid($("ow-names"), i => oddPeek(i, true));
+  oview("o-who");
+});
+$("ow-back").addEventListener("click", () => { if(O) oddClues(); });
+$("ot-go").addEventListener("click", () => { if(O) oddVote(); });
+$("ov-lock").addEventListener("click", oddReveal);
+$("or-show").addEventListener("click", oddShowWord);
+$("or-yes").addEventListener("click", () => oddFinish("stole"));
+$("or-no").addEventListener("click", () => oddFinish("caught"));
+$("or-next").addEventListener("click", () => oddFinish("fooled"));
+$("os-again").addEventListener("click", oddStart);
+$("os-change").addEventListener("click", () => { renderHome(); show("home"); fresh(); });
+$("o-quit").addEventListener("click", () => {
+  if(quitArmed) return oddQuit();
+  $("o-quit").textContent = "Tap again to quit";
+  quitArmed = setTimeout(() => { quitArmed = 0; $("o-quit").textContent = "Quit"; }, 2500);
+});
+
+/* Press and hold. The card shows after the same short hold for everyone, and hides on
+   release, on a cancelled touch, and whenever the page loses focus or goes out of view. */
+const holdEl = $("o-hold");
+const holdEnd = e => { if(e.pointerId === peek.id) peekHide(); };
+holdEl.addEventListener("pointerdown", e => {
+  if(e.button || !holdStart(e.pointerId)) return;
+  try{ holdEl.setPointerCapture(e.pointerId); }catch(err){}
+});
+holdEl.addEventListener("lostpointercapture", holdEnd);
+addEventListener("pointerup", holdEnd, true);
+addEventListener("pointercancel", holdEnd, true);
+holdEl.addEventListener("contextmenu", e => e.preventDefault());
+holdEl.addEventListener("touchstart", e => e.preventDefault(), {passive:false});
+$("o-peek").addEventListener("touchmove", e => e.preventDefault(), {passive:false});
+holdEl.addEventListener("keydown", e => {
+  if((e.key === " " || e.key === "Enter") && !e.repeat){ e.preventDefault(); holdStart("key"); }
+});
+holdEl.addEventListener("keyup", () => { if(peek.id === "key") peekHide(); });
+holdEl.addEventListener("blur", () => { if(peek.id === "key") peekHide(); });
+addEventListener("blur", peekHide);
+addEventListener("pagehide", peekHide);
+document.addEventListener("visibilitychange", () => { if(document.hidden) peekHide(); else if(O && !NATIVE) wake(); });
+addEventListener("resize", refitOdd);
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(refitOdd);
+
 /* ---------- wiring ---------- */
-$("start").addEventListener("click", openReady);
+$("start").addEventListener("click", () => { if(S.game !== "odd") openReady(); else if(!tooSoon()) oddStart(); });
 $("again").addEventListener("click", openReady);
 $("change").addEventListener("click", () => { renderHome(); show("home"); });
 $("back").addEventListener("click", () => { renderHome(); show("home"); });

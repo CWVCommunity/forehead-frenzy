@@ -1,8 +1,8 @@
 # Forehead Frenzy
 
-A pass-the-phone party guessing game: one web page (`index.html`) served by GitHub Pages, plus an iPhone app in `ios/` that shows the same page. Read `HANDOFF.md` first. It holds what is built, what is tested, what is not, and which choices the owner has not ruled on yet.
+Two pass-the-phone party games, Forehead Frenzy (the default) and Odd One Out, in one web page (`index.html`) served by GitHub Pages, plus an iPhone app in `ios/` that shows the same page. Read `HANDOFF.md` first. It holds what is built, what is tested, what is not, and which choices the owner has not ruled on yet.
 
-It is an original game. Never add the name, art, sounds or card lists of an existing app.
+Both are original games. Never add the name, art, sounds or card lists of an existing app or board game.
 
 ## Commands
 
@@ -27,6 +27,7 @@ In a debug build, launching with `-ffTiltDemo` feeds a scripted tilt (calm, down
 
 - One copy of the game. The app bundles `index.html`, `fonts/` and `icons/` from the root. Do not copy them into `ios/`.
 - The page and the app talk through a small contract, described in `README.md` and `HANDOFF.md`: `window.FF_NATIVE`, `window.ffTilt(z)`, and the `ff` message handler (`bg`, `buzz`, `awake`). Change both sides together.
+- In Odd One Out nothing may differ by role: not the card's color, layout, type size, timing, haptic or sound, and nothing sent to the app. Keep the round out of `localStorage`, so a reload never shows the secret.
 - No network calls, no analytics, no accounts. Fonts are self-hosted.
 - The repository is public. No team id, name, email or home path in tracked files. The team id lives in `ios/Config/Local.xcconfig`, which is ignored.
 - A pre-commit secret scanner on the owner's machines flags a constant named like `KEY`, `TOKEN` or `SECRET` that is given a string. Name such constants for what they hold instead (`SAVE_NAME`).
